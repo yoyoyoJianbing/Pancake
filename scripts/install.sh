@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="zenoncao/Pancake"
+REPO="yoyoyoJianbing/Pancake"
 APP_NAME="Pancake.app"
 INSTALL_DIR="/Applications"
 TARGET_APP="${INSTALL_DIR}/${APP_NAME}"

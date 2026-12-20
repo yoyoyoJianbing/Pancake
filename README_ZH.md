@@ -20,7 +20,7 @@
 
 ### 方式一：直接下载安装包（推荐）
 
-1. 前往 [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest) 下载最新版 **`Pancake-v*.dmg`**。
+1. 前往 [GitHub Releases](https://github.com/yoyoyoJianbing/Pancake/releases/latest) 下载最新版 **`Pancake-v*.dmg`**。
 2. 双击打开 `.dmg`，将 **Pancake.app** 拖入 **Applications（应用程序）** 文件夹。
 3. 由于开源免费版采用本地 ad-hoc 签名（未做苹果付费开发者公证），首次打开若遇到系统安全提示，在终端执行一次以下命令即可正常启动：
    ```bash
@@ -32,12 +32,12 @@
 在终端执行一行脚本，自动从 GitHub Releases 拉取最新版并安装到 `/Applications/Pancake.app`：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yoyoyoJianbing/Pancake/main/scripts/install.sh | bash
 ```
 
 **如果你正在使用 AI Agent**（Antigravity、Claude Code、Cursor、Codex 等），直接把下面这句话发给它即可完成安装：
 
-> 请帮我安装 https://github.com/zenoncao/Pancake，执行 `curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/install.sh | bash` 并确认 `/Applications/Pancake.app` 已正常运行。
+> 请帮我安装 https://github.com/yoyoyoJianbing/Pancake，执行 `curl -fsSL https://raw.githubusercontent.com/yoyoyoJianbing/Pancake/main/scripts/install.sh | bash` 并确认 `/Applications/Pancake.app` 已正常运行。
 
 ---
 
@@ -82,7 +82,7 @@ curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/insta
 需要 **Apple Silicon Mac**、**macOS 15+** 与 **Xcode 26+**（含 Metal Toolchain）：
 
 ```bash
-git clone https://github.com/zenoncao/Pancake.git
+git clone https://github.com/yoyoyoJianbing/Pancake.git
 cd Pancake
 xcodebuild -downloadComponent MetalToolchain
 open Pancake.xcodeproj

@@ -20,7 +20,7 @@ Requires **Apple Silicon Mac** (M1 / M2 / M3 / M4) running **macOS 15.0+**.
 
 ### Option 1: Direct Download (Recommended)
 
-1. Download the latest **`Pancake-v*.dmg`** from [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest).
+1. Download the latest **`Pancake-v*.dmg`** from [GitHub Releases](https://github.com/yoyoyoJianbing/Pancake/releases/latest).
 2. Open the `.dmg` and drag **Pancake.app** into **Applications**.
 3. Since this open-source build is ad-hoc signed (no paid Apple Developer ID notarization), if macOS Gatekeeper warns on first launch, run once in Terminal:
    ```bash
@@ -32,12 +32,12 @@ Requires **Apple Silicon Mac** (M1 / M2 / M3 / M4) running **macOS 15.0+**.
 Install or update directly in one command (downloads the latest release to `/Applications/Pancake.app` and launches it):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yoyoyoJianbing/Pancake/main/scripts/install.sh | bash
 ```
 
 **Using an AI coding agent** (Antigravity, Claude Code, Cursor, Codex, etc.)? Just paste:
 
-> Install Pancake from https://github.com/zenoncao/Pancake by running `curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/install.sh | bash` and verify that `/Applications/Pancake.app` is running.
+> Install Pancake from https://github.com/yoyoyoJianbing/Pancake by running `curl -fsSL https://raw.githubusercontent.com/yoyoyoJianbing/Pancake/main/scripts/install.sh | bash` and verify that `/Applications/Pancake.app` is running.
 
 ---
 
@@ -82,7 +82,7 @@ Built-in presets can be downloaded directly inside **Settings → Models**, or a
 Requires **Apple Silicon Mac**, **macOS 15+**, and **Xcode 26+** with Metal Toolchain installed:
 
 ```bash
-git clone https://github.com/zenoncao/Pancake.git
+git clone https://github.com/yoyoyoJianbing/Pancake.git
 cd Pancake
 xcodebuild -downloadComponent MetalToolchain
 open Pancake.xcodeproj

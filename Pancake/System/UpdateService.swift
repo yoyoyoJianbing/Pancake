@@ -25,7 +25,7 @@ enum UpdateState: Equatable {
 @MainActor
 final class UpdateService {
     private static let latestReleaseAPI = URL(
-        string: "https://api.github.com/repos/zenoncao/Pancake/releases/latest"
+        string: "https://api.github.com/repos/yoyoyoJianbing/Pancake/releases/latest"
     )!
 
     private(set) var state: UpdateState = .idle
@@ -143,7 +143,7 @@ final class UpdateService {
     }
 
     private static let latestReleasePage = URL(
-        string: "https://github.com/zenoncao/Pancake/releases/latest"
+        string: "https://github.com/yoyoyoJianbing/Pancake/releases/latest"
     )!
 
     private static func fetchLatestRelease() async throws -> ReleaseInfo {
@@ -218,7 +218,7 @@ final class UpdateService {
         let tagName = components[tagIndex + 1]
         let cleanVersion = normalizeVersion(from: tagName)
         let zipURL = URL(
-            string: "https://github.com/zenoncao/Pancake/releases/download/\(tagName)/Pancake-v\(cleanVersion)-arm64.zip"
+            string: "https://github.com/yoyoyoJianbing/Pancake/releases/download/\(tagName)/Pancake-v\(cleanVersion)-arm64.zip"
         )
 
         return ReleaseInfo(
