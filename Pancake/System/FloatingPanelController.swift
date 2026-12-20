@@ -340,62 +340,15 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    // Solid negative-space knockout pancake glyph matching native macOS filled menu bar icons.
+    // Loads the AppIcon-matched solid negative-space knockout pancake template icon from Assets.
     private static func makeDoodlePancakeStatusIcon() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { _ in
-            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
-
-            // Solid slightly organic pancake silhouette (~14.6pt optical diameter)
-            let disc = NSBezierPath()
-            disc.move(to: NSPoint(x: 9.0, y: 16.3))
-            disc.curve(
-                to: NSPoint(x: 16.2, y: 9.2),
-                controlPoint1: NSPoint(x: 13.4, y: 16.5),
-                controlPoint2: NSPoint(x: 16.6, y: 13.1)
-            )
-            disc.curve(
-                to: NSPoint(x: 9.1, y: 1.7),
-                controlPoint1: NSPoint(x: 16.0, y: 4.8),
-                controlPoint2: NSPoint(x: 13.0, y: 1.5)
-            )
-            disc.curve(
-                to: NSPoint(x: 1.8, y: 9.0),
-                controlPoint1: NSPoint(x: 4.9, y: 1.8),
-                controlPoint2: NSPoint(x: 1.6, y: 5.1)
-            )
-            disc.curve(
-                to: NSPoint(x: 9.0, y: 16.3),
-                controlPoint1: NSPoint(x: 1.9, y: 13.1),
-                controlPoint2: NSPoint(x: 5.0, y: 16.1)
-            )
-            disc.close()
-            NSColor.black.setFill()
-            disc.fill()
-
-            // Punch out three crisp diagonal toasted grill lines via negative-space clear blend
-            cg.saveGState()
-            cg.setBlendMode(.clear)
-            cg.setLineCap(.round)
-            cg.setLineJoin(.round)
-            cg.setLineWidth(1.55)
-
-            let scratches: [(CGPoint, CGPoint, CGPoint)] = [
-                (CGPoint(x: 5.5, y: 11.4), CGPoint(x: 8.1, y: 12.5), CGPoint(x: 10.6, y: 13.3)),
-                (CGPoint(x: 4.7, y: 7.7), CGPoint(x: 9.0, y: 9.2), CGPoint(x: 13.3, y: 10.6)),
-                (CGPoint(x: 7.4, y: 4.8), CGPoint(x: 10.0, y: 5.7), CGPoint(x: 12.5, y: 6.7))
-            ]
-            for (start, ctrl, end) in scratches {
-                cg.beginPath()
-                cg.move(to: start)
-                cg.addQuadCurve(to: end, control: ctrl)
-                cg.strokePath()
-            }
-            cg.restoreGState()
-
-            return true
+        if let assetImage = NSImage(named: "MenuBarIcon") {
+            assetImage.size = NSSize(width: 18, height: 18)
+            assetImage.isTemplate = true
+            return assetImage
         }
-        image.isTemplate = true
-        return image
+        let fallback = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: "Pancake") ?? NSImage()
+        fallback.isTemplate = true
+        return fallback
     }
 }
