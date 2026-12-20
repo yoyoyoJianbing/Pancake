@@ -1,0 +1,95 @@
+import SwiftUI
+
+// Editorial dictionary layout with strong typographic hierarchy and Warm Terracotta accent rail.
+struct DictionaryCardView: View {
+    let entry: DictionaryEntry
+    let onSpeakWord: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            headerSection
+            meaningsSection
+            if !entry.examples.isEmpty {
+                examplesSection
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var headerSection: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(entry.word)
+                .font(.system(size: 19, weight: .semibold))
+                .tracking(-0.3)
+                .foregroundStyle(PancakeTheme.inkPrimary)
+                .textSelection(.enabled)
+
+            if let phonetic = entry.phonetic, !phonetic.isEmpty {
+                Text(phonetic)
+                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                    .foregroundStyle(PancakeTheme.inkTertiary)
+                    .textSelection(.enabled)
+            }
+
+            Spacer()
+
+            GhostIconButton(
+                systemName: "speaker.wave.2",
+                helpText: "朗读发音",
+                size: 24,
+                action: onSpeakWord
+            )
+        }
+    }
+
+    private var meaningsSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(entry.meanings) { meaning in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(meaning.partOfSpeech)
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(PancakeTheme.accent)
+                        .frame(minWidth: 32, alignment: .leading)
+
+                    Text(meaning.definitions.joined(separator: "；"))
+                        .font(.system(size: 14.5, weight: .regular))
+                        .lineSpacing(3.5)
+                        .foregroundStyle(PancakeTheme.inkPrimary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var examplesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(entry.examples) { example in
+                HStack(alignment: .top, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 1)
+                        .fill(PancakeTheme.accent.opacity(0.55))
+                        .frame(width: 2)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        if !example.english.isEmpty {
+                            Text(example.english)
+                                .font(.system(size: 13, weight: .regular))
+                                .lineSpacing(2.5)
+                                .foregroundStyle(PancakeTheme.inkSecondary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if !example.chinese.isEmpty {
+                            Text(example.chinese)
+                                .font(.system(size: 12, weight: .regular))
+                                .foregroundStyle(PancakeTheme.inkTertiary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.top, 4)
+    }
+}
