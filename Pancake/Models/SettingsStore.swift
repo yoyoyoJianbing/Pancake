@@ -71,7 +71,7 @@ final class SettingsStore {
         ) ?? .accurate
 
         self.selectedModelID = defaults.string(forKey: Key.selectedModelID)
-            ?? LocalModelPreset.defaults[1].id
+            ?? LocalModelPreset.recommendedDefaultID
 
         self.customModelIDs = defaults.stringArray(forKey: Key.customModelIDs) ?? []
 
@@ -106,16 +106,19 @@ final class SettingsStore {
     }
 
     var allModels: [LocalModelPreset] {
-        let customPresets = customModelIDs.map { id in
-            LocalModelPreset(
-                id: id,
-                name: id.components(separatedBy: "/").last ?? id,
-                tierLabel: "自定义",
-                sizeDescription: "按模型而定",
-                summary: id,
-                isCustom: true
-            )
-        }
+        let builtInIDs = Set(LocalModelPreset.defaults.map(\.id))
+        let customPresets = customModelIDs
+            .filter { !builtInIDs.contains($0) }
+            .map { id in
+                LocalModelPreset(
+                    id: id,
+                    name: id.components(separatedBy: "/").last ?? id,
+                    tierLabel: "自定义",
+                    sizeDescription: "按模型而定",
+                    summary: id,
+                    isCustom: true
+                )
+            }
         return LocalModelPreset.defaults + customPresets
     }
 
@@ -144,7 +147,7 @@ final class SettingsStore {
     func removeCustomModel(id: String) {
         customModelIDs.removeAll { $0 == id }
         if selectedModelID == id {
-            selectedModelID = LocalModelPreset.defaults[1].id
+            selectedModelID = LocalModelPreset.recommendedDefaultID
         }
     }
 

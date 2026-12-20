@@ -54,6 +54,10 @@ enum L10n {
             return text("自定义", en: "Custom", language: lang)
         }
         switch preset.id {
+        case "mlx-community/HY-MT1.5-1.8B-4bit":
+            return text("翻译专精", en: "MT Specialist", language: lang)
+        case "mlx-community/Qwen3-1.7B-4bit":
+            return text("超轻全能", en: "Compact", language: lang)
         case "mlx-community/Qwen2.5-3B-Instruct-4bit":
             return text("轻量极速", en: "Fast", language: lang)
         case "mlx-community/Qwen3-4B-4bit":
@@ -70,6 +74,18 @@ enum L10n {
             return preset.id
         }
         switch preset.id {
+        case "mlx-community/HY-MT1.5-1.8B-4bit":
+            return text(
+                "腾讯混元专用翻译小模型，仅约 1 GB 体积即可获得出色的英汉句段翻译质量。",
+                en: "Tencent Hunyuan's dedicated translation model — crisp accuracy in ~1 GB.",
+                language: lang
+            )
+        case "mlx-community/Qwen3-1.7B-4bit":
+            return text(
+                "1 GB 级超轻模型，兼顾英文词典查词卡片与流畅英汉互译。",
+                en: "Ultra-compact ~1 GB all-rounder for both dictionary lookups and sentences.",
+                language: lang
+            )
         case "mlx-community/Qwen2.5-3B-Instruct-4bit":
             return text(
                 "响应极快、内存占用低，适合日常高频查词与短句翻译。",

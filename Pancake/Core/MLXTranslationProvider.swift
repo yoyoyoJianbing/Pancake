@@ -44,7 +44,12 @@ final class MLXTranslationProvider: TranslationProvider, @unchecked Sendable {
             }
         }
 
-        let (instructions, userPrompt, maxTokens) = buildPrompts(for: request, trimmedText: trimmed)
+        let isDedicatedMTModel = Self.isDedicatedHunyuanMT(modelID)
+        let (instructions, userPrompt, maxTokens) = buildPrompts(
+            for: request,
+            trimmedText: trimmed,
+            isDedicatedHunyuanMT: isDedicatedMTModel
+        )
         let session = ChatSession(
             container,
             instructions: instructions,
@@ -52,18 +57,19 @@ final class MLXTranslationProvider: TranslationProvider, @unchecked Sendable {
             additionalContext: ["enable_thinking": false]
         )
 
+        let expectsDictionaryJSON = request.mode == .word && !isDedicatedMTModel
         var accumulated = ""
         for try await chunk in session.streamResponse(to: userPrompt) {
             try Task.checkCancellation()
             accumulated += chunk
             let visible = DictionaryResponseParser.stripReasoningTags(from: accumulated)
-            if request.mode == .sentence && !visible.isEmpty {
+            if !expectsDictionaryJSON && !visible.isEmpty {
                 continuation.yield(.partialText(visible))
             }
         }
 
         let finalClean = DictionaryResponseParser.stripReasoningTags(from: accumulated)
-        if request.mode == .word {
+        if expectsDictionaryJSON {
             let dictionary = DictionaryResponseParser.parseDictionary(
                 word: trimmed,
                 rawOutput: finalClean
@@ -76,10 +82,27 @@ final class MLXTranslationProvider: TranslationProvider, @unchecked Sendable {
         continuation.finish()
     }
 
+    private static func isDedicatedHunyuanMT(_ modelID: String) -> Bool {
+        let lower = modelID.lowercased()
+        return lower.contains("hy-mt") || lower.contains("hunyuan-mt")
+    }
+
     private func buildPrompts(
         for request: TranslationRequest,
-        trimmedText: String
-    ) -> (instructions: String, prompt: String, maxTokens: Int) {
+        trimmedText: String,
+        isDedicatedHunyuanMT: Bool
+    ) -> (instructions: String?, prompt: String, maxTokens: Int) {
+        if isDedicatedHunyuanMT {
+            // Official Tencent HY-MT1.5 prompt template for ZH <-> EN translation
+            let targetChineseName = request.direction.target == .chinese ? "中文" : "英语"
+            let prompt = """
+            将以下文本翻译为\(targetChineseName)，注意只需要输出翻译后的结果，不要额外解释：
+
+            \(trimmedText)
+            """
+            return (nil, prompt, 768)
+        }
+
         let sourceName = request.direction.source == .chinese ? "Simplified Chinese" : "English"
         let targetName = request.direction.target == .chinese ? "Simplified Chinese" : "English"
 

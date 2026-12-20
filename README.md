@@ -20,7 +20,7 @@ Requires **Apple Silicon Mac** (M1 / M2 / M3 / M4) running **macOS 15.0+**.
 
 ### Option 1: Direct Download (Recommended)
 
-1. Download **`Pancake-v1.0.0-arm64.dmg`** from [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest).
+1. Download the latest **`Pancake-v*.dmg`** from [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest).
 2. Open the `.dmg` and drag **Pancake.app** into **Applications**.
 3. Since this open-source build is ad-hoc signed (no paid Apple Developer ID notarization), if macOS Gatekeeper warns on first launch, run once in Terminal:
    ```bash
@@ -61,11 +61,11 @@ Built-in presets can be downloaded directly inside **Settings → Models**, or a
 
 | Model ID | Approx. Size | Best For |
 | --- | --- | --- |
+| `mlx-community/HY-MT1.5-1.8B-4bit` | ~1.0 GB | Tencent Hunyuan dedicated translation model (~1 GB) |
+| `mlx-community/Qwen3-1.7B-4bit` | ~1.0 GB | Ultra-compact footprint for both words & sentences |
 | `mlx-community/Qwen2.5-3B-Instruct-4bit` | ~1.8 GB | Fast everyday word lookups and short sentences |
 | `mlx-community/Qwen3-4B-4bit` | ~2.3 GB | Best balance of translation quality and speed |
 | `mlx-community/Qwen2.5-7B-Instruct-4bit` | ~4.3 GB | Long passages and technical prose (16GB+ RAM) |
-| `mlx-community/Qwen3-1.7B-4bit` *(custom)* | ~1.0 GB | Ultra-compact footprint for both words & sentences |
-| `mlx-community/HY-MT1.5-1.8B-4bit` *(custom)* | ~1.0 GB | Tencent Hunyuan dedicated translation model (~1 GB) |
 
 ---
 

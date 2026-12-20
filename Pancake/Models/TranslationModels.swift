@@ -175,7 +175,25 @@ struct LocalModelPreset: Identifiable, Codable, Equatable, Sendable {
     let summary: String
     let isCustom: Bool
 
+    static let recommendedDefaultID = "mlx-community/Qwen3-4B-4bit"
+
     static let defaults: [LocalModelPreset] = [
+        LocalModelPreset(
+            id: "mlx-community/HY-MT1.5-1.8B-4bit",
+            name: "HY-MT1.5 1.8B (4-bit)",
+            tierLabel: "翻译专精",
+            sizeDescription: "~1.0 GB",
+            summary: "腾讯混元专用翻译小模型，仅约 1 GB 体积即可获得出色的英汉句段翻译质量。",
+            isCustom: false
+        ),
+        LocalModelPreset(
+            id: "mlx-community/Qwen3-1.7B-4bit",
+            name: "Qwen3 1.7B (4-bit)",
+            tierLabel: "超轻全能",
+            sizeDescription: "~1.0 GB",
+            summary: "1 GB 级超轻模型，兼顾英文词典查词卡片与流畅英汉互译。",
+            isCustom: false
+        ),
         LocalModelPreset(
             id: "mlx-community/Qwen2.5-3B-Instruct-4bit",
             name: "Qwen2.5 3B (4-bit)",
@@ -187,7 +205,7 @@ struct LocalModelPreset: Identifiable, Codable, Equatable, Sendable {
         LocalModelPreset(
             id: "mlx-community/Qwen3-4B-4bit",
             name: "Qwen3 4B (4-bit)",
-            tierLabel: "均衡精准",
+            tierLabel: "均衡推荐",
             sizeDescription: "~2.3 GB",
             summary: "英汉互译质量与速度兼顾，推荐作为主力本地翻译模型。",
             isCustom: false

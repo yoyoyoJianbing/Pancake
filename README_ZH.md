@@ -20,7 +20,7 @@
 
 ### 方式一：直接下载安装包（推荐）
 
-1. 前往 [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest) 下载 **`Pancake-v1.0.0-arm64.dmg`**。
+1. 前往 [GitHub Releases](https://github.com/zenoncao/Pancake/releases/latest) 下载最新版 **`Pancake-v*.dmg`**。
 2. 双击打开 `.dmg`，将 **Pancake.app** 拖入 **Applications（应用程序）** 文件夹。
 3. 由于开源免费版采用本地 ad-hoc 签名（未做苹果付费开发者公证），首次打开若遇到系统安全提示，在终端执行一次以下命令即可正常启动：
    ```bash
@@ -61,11 +61,11 @@ curl -fsSL https://raw.githubusercontent.com/zenoncao/Pancake/main/scripts/insta
 
 | 模型 ID | 约占空间 | 适用场景 |
 | --- | --- | --- |
+| `mlx-community/HY-MT1.5-1.8B-4bit` | ~1.0 GB | 腾讯混元专用翻译小模型，句子翻译精准 |
+| `mlx-community/Qwen3-1.7B-4bit` | ~1.0 GB | 1 GB 级超轻量，查词与译句均衡 |
 | `mlx-community/Qwen2.5-3B-Instruct-4bit` | ~1.8 GB | 轻量极速，适合高频日常查词与短句 |
 | `mlx-community/Qwen3-4B-4bit` | ~2.3 GB | 均衡主力，英汉互译质量与速度兼顾 |
 | `mlx-community/Qwen2.5-7B-Instruct-4bit` | ~4.3 GB | 长难句与技术文档表现更佳（建议 16GB+ 内存） |
-| `mlx-community/Qwen3-1.7B-4bit`（可手动添加） | ~1.0 GB | 1 GB 级超轻量，查词与译句均衡 |
-| `mlx-community/HY-MT1.5-1.8B-4bit`（可手动添加） | ~1.0 GB | 腾讯混元专用翻译小模型，句子翻译精准 |
 
 ---
 
