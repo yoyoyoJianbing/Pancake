@@ -44,7 +44,13 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     var onOpenSettings: (() -> Void)?
+    var onCheckForUpdates: (() -> Void)?
     var onQuit: (() -> Void)?
+
+    private var openMenuItem: NSMenuItem?
+    private var settingsMenuItem: NSMenuItem?
+    private var checkUpdatesMenuItem: NSMenuItem?
+    private var quitMenuItem: NSMenuItem?
 
     func setup<Content: View>(rootView: Content) {
         setupStatusItem()
@@ -140,16 +146,33 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
 
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "打开 Pancake", action: #selector(openFromMenu), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "设置与本地模型…", action: #selector(openSettingsFromMenu), keyEquivalent: ","))
+        let openItem = NSMenuItem(title: "Open Pancake", action: #selector(openFromMenu), keyEquivalent: "")
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettingsFromMenu), keyEquivalent: ",")
+        let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkUpdatesFromMenu), keyEquivalent: "")
+        let quitItem = NSMenuItem(title: "Quit Pancake", action: #selector(quitFromMenu), keyEquivalent: "q")
+
+        menu.addItem(openItem)
+        menu.addItem(settingsItem)
+        menu.addItem(updatesItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "退出 Pancake", action: #selector(quitFromMenu), keyEquivalent: "q"))
+        menu.addItem(quitItem)
         for menuItem in menu.items {
             menuItem.target = self
         }
 
+        self.openMenuItem = openItem
+        self.settingsMenuItem = settingsItem
+        self.checkUpdatesMenuItem = updatesItem
+        self.quitMenuItem = quitItem
         self.statusMenu = menu
         self.statusItem = item
+    }
+
+    func updateMenuLanguage(_ language: AppLanguage) {
+        openMenuItem?.title = L10n.text("打开 Pancake", en: "Open Pancake", language: language)
+        settingsMenuItem?.title = L10n.text("设置…", en: "Settings…", language: language)
+        checkUpdatesMenuItem?.title = L10n.text("检查更新…", en: "Check for Updates…", language: language)
+        quitMenuItem?.title = L10n.text("退出 Pancake", en: "Quit Pancake", language: language)
     }
 
     private func setupPanel<Content: View>(rootView: Content) {
@@ -282,6 +305,11 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     @objc private func openSettingsFromMenu() {
         hide()
         onOpenSettings?()
+    }
+
+    @objc private func checkUpdatesFromMenu() {
+        hide()
+        onCheckForUpdates?()
     }
 
     @objc private func quitFromMenu() {

@@ -3,6 +3,7 @@ import SwiftUI
 // Editorial dictionary layout with strong typographic hierarchy and Warm Terracotta accent rail.
 struct DictionaryCardView: View {
     let entry: DictionaryEntry
+    let language: AppLanguage
     let onSpeakWord: () -> Void
 
     var body: some View {
@@ -35,7 +36,7 @@ struct DictionaryCardView: View {
 
             GhostIconButton(
                 systemName: "speaker.wave.2",
-                helpText: "朗读发音",
+                helpText: L10n.text("朗读发音", en: "Pronounce", language: language),
                 size: 24,
                 action: onSpeakWord
             )

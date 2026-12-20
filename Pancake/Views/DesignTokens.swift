@@ -143,6 +143,7 @@ struct TactileButtonStyle: ButtonStyle {
 
 struct EngineSegmentedSwitch: View {
     let selection: TranslationEngine
+    let language: AppLanguage
     let onSelect: (TranslationEngine) -> Void
 
     var body: some View {
@@ -163,7 +164,7 @@ struct EngineSegmentedSwitch: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .help(engine.displayName)
+                .help(L10n.engineName(engine, lang: language))
             }
         }
         .padding(2)

@@ -3,13 +3,14 @@ import Observation
 import SwiftData
 import SwiftUI
 
-// Application root state owning core services, panel controller, settings window, and hotkeys.
+// Application root state owning core services, panel controller, settings window, updater, and hotkeys.
 @Observable
 @MainActor
 final class AppState {
     let settings: SettingsStore
     let modelManager: MLXModelManager
     let speechService: SpeechService
+    let updateService: UpdateService
     let coordinator: TranslationCoordinator
     let panelController: FloatingPanelController
     let hotkeyManager: HotkeyManager
@@ -27,6 +28,7 @@ final class AppState {
         let settings = SettingsStore()
         let modelManager = MLXModelManager(settings: settings)
         let speechService = SpeechService()
+        let updateService = UpdateService()
         let coordinator = TranslationCoordinator(
             settings: settings,
             modelManager: modelManager,
@@ -48,6 +50,7 @@ final class AppState {
         self.settings = settings
         self.modelManager = modelManager
         self.speechService = speechService
+        self.updateService = updateService
         self.coordinator = coordinator
         self.panelController = panelController
         self.hotkeyManager = hotkeyManager
@@ -63,10 +66,16 @@ final class AppState {
         panelController.onOpenSettings = { [weak self] in
             self?.openSettingsWindow()
         }
+        panelController.onCheckForUpdates = { [weak self] in
+            guard let self else { return }
+            self.openSettingsWindow()
+            self.updateService.checkForUpdates(language: self.settings.appLanguage)
+        }
         panelController.onQuit = {
             NSApp.terminate(nil)
         }
         panelController.setup(rootView: rootView)
+        panelController.updateMenuLanguage(settings.appLanguage)
 
         registerHotkeys()
     }
@@ -80,8 +89,14 @@ final class AppState {
         }
     }
 
+    func applyLanguageChange() {
+        panelController.updateMenuLanguage(settings.appLanguage)
+        settingsWindow?.title = L10n.text("设置", en: "Settings", language: settings.appLanguage)
+    }
+
     func openSettingsWindow() {
         if let settingsWindow {
+            settingsWindow.title = L10n.text("设置", en: "Settings", language: settings.appLanguage)
             NSApp.activate(ignoringOtherApps: true)
             settingsWindow.makeKeyAndOrderFront(nil)
             return
@@ -90,13 +105,17 @@ final class AppState {
         let settingsView = SettingsView(
             settings: settings,
             modelManager: modelManager,
+            updateService: updateService,
             onHotkeysChanged: { [weak self] in
                 self?.registerHotkeys()
+            },
+            onLanguageChanged: { [weak self] in
+                self?.applyLanguageChange()
             }
         )
         let hostingController = NSHostingController(rootView: settingsView)
         let window = NSWindow(contentViewController: hostingController)
-        window.title = "设置"
+        window.title = L10n.text("设置", en: "Settings", language: settings.appLanguage)
         window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true

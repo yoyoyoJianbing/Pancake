@@ -19,6 +19,10 @@ struct TranslatorPanelView: View {
     @State private var copiedFeedback = false
     @State private var inputHeight: CGFloat = 28
 
+    private var lang: AppLanguage {
+        coordinator.settings.appLanguage
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             topHeaderBar
@@ -28,6 +32,7 @@ struct TranslatorPanelView: View {
                 translatorCanvas
             } else {
                 HistoryVocabView(
+                    language: lang,
                     onSelectRecord: { record in
                         coordinator.loadRecordIntoPanel(record)
                         activeTab = .translator
@@ -56,13 +61,16 @@ struct TranslatorPanelView: View {
     private var topHeaderBar: some View {
         HStack(spacing: 8) {
             if activeTab == .translator {
-                EngineSegmentedSwitch(selection: coordinator.activeEngine) { engine in
+                EngineSegmentedSwitch(
+                    selection: coordinator.activeEngine,
+                    language: lang
+                ) { engine in
                     coordinator.selectEngine(engine)
                 }
 
                 directionSwitchButton
             } else {
-                Text("历史与生词本")
+                Text(L10n.text("历史与生词本", en: "History & Saved", language: lang))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(PancakeTheme.inkPrimary)
             }
@@ -72,7 +80,9 @@ struct TranslatorPanelView: View {
             HStack(spacing: 2) {
                 GhostIconButton(
                     systemName: activeTab == .translator ? "clock.arrow.circlepath" : "arrow.uturn.backward",
-                    helpText: activeTab == .translator ? "历史记录与生词本" : "返回翻译",
+                    helpText: activeTab == .translator
+                        ? L10n.text("历史记录与生词本", en: "History & Saved", language: lang)
+                        : L10n.text("返回翻译", en: "Back to Translator", language: lang),
                     isActive: activeTab == .library
                 ) {
                     activeTab = activeTab == .translator ? .library : .translator
@@ -80,14 +90,16 @@ struct TranslatorPanelView: View {
 
                 GhostIconButton(
                     systemName: isPinned ? "pin.fill" : "pin",
-                    helpText: isPinned ? "取消置顶" : "置顶面板",
+                    helpText: isPinned
+                        ? L10n.text("取消置顶", en: "Unpin window", language: lang)
+                        : L10n.text("置顶面板", en: "Keep on top", language: lang),
                     isActive: isPinned,
                     action: onTogglePin
                 )
 
                 GhostIconButton(
                     systemName: "gearshape",
-                    helpText: "设置与本地模型",
+                    helpText: L10n.text("设置", en: "Settings", language: lang),
                     action: onOpenSettings
                 )
             }
@@ -99,8 +111,8 @@ struct TranslatorPanelView: View {
     private var directionSwitchButton: some View {
         let isManual = coordinator.manualDirection != nil
         let dir = coordinator.resolvedDirection
-        let src = dir.source == .chinese ? "中" : "英"
-        let dst = dir.target == .chinese ? "中" : "英"
+        let src = L10n.directionShort(dir.source, lang: lang)
+        let dst = L10n.directionShort(dir.target, lang: lang)
 
         return Button {
             withAnimation(PancakeTheme.springSnappy) {
@@ -125,7 +137,19 @@ struct TranslatorPanelView: View {
             .contentShape(Capsule())
         }
         .buttonStyle(TactileButtonStyle())
-        .help(isManual ? "已手动指定方向，点击切换（清空输入后恢复自动检测）" : "自动检测中，点击可手动切换英汉方向")
+        .help(
+            isManual
+                ? L10n.text(
+                    "已手动指定方向，点击切换（清空后恢复自动检测）",
+                    en: "Manual direction active. Click to swap, or clear input for auto-detect.",
+                    language: lang
+                )
+                : L10n.text(
+                    "自动检测中，点击可手动切换方向",
+                    en: "Auto-detecting language. Click to swap manually.",
+                    language: lang
+                )
+        )
     }
 
     // MARK: - Unified Translator Canvas
@@ -148,7 +172,11 @@ struct TranslatorPanelView: View {
         HStack(alignment: .top, spacing: 6) {
             TranslatorTextView(
                 text: $coordinator.inputText,
-                placeholder: "输入或粘贴中英文，自动检测并翻译",
+                placeholder: L10n.text(
+                    "输入或粘贴中英文，自动检测并翻译",
+                    en: "Type or paste to translate…",
+                    language: lang
+                ),
                 onEditingChanged: { text, isComposing, isPaste in
                     coordinator.handleInputEdited(
                         text,
@@ -169,14 +197,14 @@ struct TranslatorPanelView: View {
                 HStack(spacing: 2) {
                     GhostIconButton(
                         systemName: "speaker.wave.2",
-                        helpText: "朗读原文",
+                        helpText: L10n.text("朗读原文", en: "Speak source", language: lang),
                         size: 22,
                         action: coordinator.speakSource
                     )
 
                     GhostIconButton(
                         systemName: "xmark",
-                        helpText: "清空输入",
+                        helpText: L10n.text("清空", en: "Clear", language: lang),
                         size: 22,
                         action: coordinator.clearInput
                     )
@@ -210,12 +238,17 @@ struct TranslatorPanelView: View {
         } else if case .loading = coordinator.modelManager.runtimeState,
                   output.engine == .localMLX,
                   output.translatedText.isEmpty {
-            ShimmerSkeletonLoader(statusLabel: "加载模型中…")
+            ShimmerSkeletonLoader(
+                statusLabel: L10n.text("加载模型中…", en: "Loading model…", language: lang)
+            )
         } else if output.isStreaming && output.translatedText.isEmpty && output.dictionary == nil {
-            ShimmerSkeletonLoader(statusLabel: "翻译中…")
+            ShimmerSkeletonLoader(
+                statusLabel: L10n.text("翻译中…", en: "Translating…", language: lang)
+            )
         } else if let dictionary = output.dictionary {
             DictionaryCardView(
                 entry: dictionary,
+                language: lang,
                 onSpeakWord: coordinator.speakSource
             )
             .transition(.opacity)
@@ -239,7 +272,8 @@ struct TranslatorPanelView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
-                Button("改用\(engine.alternate.displayName)") {
+                let altName = L10n.engineName(engine.alternate, lang: lang)
+                Button(L10n.text("改用\(altName)", en: "Try \(altName)", language: lang)) {
                     coordinator.selectEngine(engine.alternate)
                 }
                 .font(.system(size: 12, weight: .medium))
@@ -250,7 +284,7 @@ struct TranslatorPanelView: View {
                 .buttonStyle(TactileButtonStyle())
 
                 if engine == .localMLX {
-                    Button("下载本地模型") {
+                    Button(L10n.text("下载本地模型", en: "Download Model", language: lang)) {
                         onOpenSettings()
                     }
                     .font(.system(size: 12, weight: .medium))
@@ -270,7 +304,9 @@ struct TranslatorPanelView: View {
         HStack(spacing: 6) {
             GhostIconButton(
                 systemName: copiedFeedback ? "checkmark" : "doc.on.doc",
-                helpText: copiedFeedback ? "已复制" : "复制译文",
+                helpText: copiedFeedback
+                    ? L10n.text("已复制", en: "Copied", language: lang)
+                    : L10n.text("复制译文", en: "Copy", language: lang),
                 isActive: copiedFeedback,
                 activeColor: .green,
                 size: 24
@@ -280,14 +316,16 @@ struct TranslatorPanelView: View {
 
             GhostIconButton(
                 systemName: "speaker.wave.2",
-                helpText: "朗读译文",
+                helpText: L10n.text("朗读译文", en: "Speak translation", language: lang),
                 size: 24,
                 action: coordinator.speakTranslation
             )
 
             GhostIconButton(
                 systemName: coordinator.isCurrentEntrySavedInVocab ? "star.fill" : "star",
-                helpText: coordinator.isCurrentEntrySavedInVocab ? "移出生词本" : "收藏到生词本",
+                helpText: coordinator.isCurrentEntrySavedInVocab
+                    ? L10n.text("移出生词本", en: "Remove from Saved", language: lang)
+                    : L10n.text("收藏到生词本", en: "Save to Vocabulary", language: lang),
                 isActive: coordinator.isCurrentEntrySavedInVocab,
                 activeColor: PancakeTheme.accent,
                 size: 24,

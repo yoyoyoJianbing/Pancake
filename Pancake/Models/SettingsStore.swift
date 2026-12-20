@@ -16,6 +16,11 @@ final class SettingsStore {
         static let idleUnloadMinutes = "pancake.idleUnloadMinutes"
         static let togglePanelShortcut = "pancake.togglePanelShortcut"
         static let selectionTranslateShortcut = "pancake.selectionTranslateShortcut"
+        static let appLanguage = "pancake.appLanguage"
+    }
+
+    var appLanguage: AppLanguage {
+        didSet { defaults.set(appLanguage.rawValue, forKey: Key.appLanguage) }
     }
 
     var defaultEngine: TranslationEngine {
@@ -94,6 +99,10 @@ final class SettingsStore {
             from: defaults,
             forKey: Key.selectionTranslateShortcut
         ) ?? .defaultSelectionTranslate
+
+        self.appLanguage = AppLanguage(
+            rawValue: defaults.string(forKey: Key.appLanguage) ?? ""
+        ) ?? .system
     }
 
     var allModels: [LocalModelPreset] {

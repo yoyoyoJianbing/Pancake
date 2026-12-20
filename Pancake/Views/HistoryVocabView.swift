@@ -1,9 +1,16 @@
 import SwiftData
 import SwiftUI
 
-private enum LibrarySegment: String, CaseIterable {
-    case history = "历史记录"
-    case vocab = "生词本"
+private enum LibrarySegment: CaseIterable {
+    case history
+    case vocab
+
+    func title(for lang: AppLanguage) -> String {
+        switch self {
+        case .history: L10n.text("历史记录", en: "History", language: lang)
+        case .vocab: L10n.text("生词本", en: "Saved", language: lang)
+        }
+    }
 }
 
 // Hairline-separated editorial history and vocabulary browser matching the unified panel surface.
@@ -14,6 +21,7 @@ struct HistoryVocabView: View {
     @Query(sort: \VocabEntry.createdAt, order: .reverse)
     private var vocabEntries: [VocabEntry]
 
+    let language: AppLanguage
     let onSelectRecord: (TranslationRecord) -> Void
     let onSpeakText: (String) -> Void
 
@@ -47,7 +55,7 @@ struct HistoryVocabView: View {
                     Button {
                         segment = tab
                     } label: {
-                        Text(tab.rawValue)
+                        Text(tab.title(for: language))
                             .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(isSelected ? PancakeTheme.activeThumbLabel : PancakeTheme.inkSecondary)
                             .padding(.horizontal, 10)
@@ -66,7 +74,7 @@ struct HistoryVocabView: View {
             Spacer()
 
             if segment == .history && !historyRecords.isEmpty {
-                Button("清空") {
+                Button(L10n.text("清空", en: "Clear", language: language)) {
                     clearHistory()
                 }
                 .font(.system(size: 11.5, weight: .medium))
@@ -74,17 +82,17 @@ struct HistoryVocabView: View {
                 .buttonStyle(.plain)
             } else if segment == .vocab && !vocabEntries.isEmpty {
                 Menu {
-                    Button("导出 Markdown (.md)") {
+                    Button(L10n.text("导出 Markdown (.md)", en: "Export Markdown (.md)", language: language)) {
                         VocabExporter.exportWithPanel(vocabEntries, format: .markdown)
                     }
-                    Button("导出 CSV (.csv)") {
+                    Button(L10n.text("导出 CSV (.csv)", en: "Export CSV (.csv)", language: language)) {
                         VocabExporter.exportWithPanel(vocabEntries, format: .csv)
                     }
                 } label: {
                     HStack(spacing: 3) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 10.5))
-                        Text("导出")
+                        Text(L10n.text("导出", en: "Export", language: language))
                             .font(.system(size: 11.5, weight: .medium))
                     }
                     .foregroundStyle(PancakeTheme.inkSecondary)
@@ -102,12 +110,21 @@ struct HistoryVocabView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11.5))
                 .foregroundStyle(PancakeTheme.inkTertiary)
-            TextField(segment == .history ? "筛选历史记录…" : "筛选生词本…", text: $searchText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .foregroundStyle(PancakeTheme.inkPrimary)
+            TextField(
+                segment == .history
+                    ? L10n.text("筛选历史记录…", en: "Filter history…", language: language)
+                    : L10n.text("筛选生词本…", en: "Filter saved words…", language: language),
+                text: $searchText
+            )
+            .textFieldStyle(.plain)
+            .font(.system(size: 13))
+            .foregroundStyle(PancakeTheme.inkPrimary)
             if !searchText.isEmpty {
-                GhostIconButton(systemName: "xmark", helpText: "清除搜索", size: 20) {
+                GhostIconButton(
+                    systemName: "xmark",
+                    helpText: L10n.text("清除搜索", en: "Clear search", language: language),
+                    size: 20
+                ) {
                     searchText = ""
                 }
             }
@@ -120,14 +137,14 @@ struct HistoryVocabView: View {
     private var historyList: some View {
         let filtered = filteredHistory
         if filtered.isEmpty {
-            emptyState("暂无翻译历史记录")
+            emptyState(L10n.text("暂无翻译历史记录", en: "No translations yet", language: language))
         } else {
             ForEach(filtered) { record in
                 HistoryRow(record: record) {
                     onSelectRecord(record)
                 }
                 .contextMenu {
-                    Button("删除记录", role: .destructive) {
+                    Button(L10n.text("删除记录", en: "Delete", language: language), role: .destructive) {
                         modelContext.delete(record)
                         try? modelContext.save()
                     }
@@ -142,7 +159,13 @@ struct HistoryVocabView: View {
     private var vocabList: some View {
         let filtered = filteredVocab
         if filtered.isEmpty {
-            emptyState("暂无收藏生词，翻译后点击星标即可加入")
+            emptyState(
+                L10n.text(
+                    "暂无收藏生词，翻译后点击星标即可加入",
+                    en: "No saved words yet. Star any translation to save it here.",
+                    language: language
+                )
+            )
         } else {
             ForEach(filtered) { entry in
                 VStack(alignment: .leading, spacing: 5) {
@@ -157,10 +180,18 @@ struct HistoryVocabView: View {
                                 .foregroundStyle(PancakeTheme.inkTertiary)
                         }
                         Spacer()
-                        GhostIconButton(systemName: "speaker.wave.2", helpText: "朗读", size: 22) {
+                        GhostIconButton(
+                            systemName: "speaker.wave.2",
+                            helpText: L10n.text("朗读", en: "Speak", language: language),
+                            size: 22
+                        ) {
                             onSpeakText(entry.word)
                         }
-                        GhostIconButton(systemName: "trash", helpText: "删除", size: 22) {
+                        GhostIconButton(
+                            systemName: "trash",
+                            helpText: L10n.text("删除", en: "Remove", language: language),
+                            size: 22
+                        ) {
                             modelContext.delete(entry)
                             try? modelContext.save()
                         }
@@ -191,6 +222,8 @@ struct HistoryVocabView: View {
         Text(text)
             .font(.system(size: 12.5))
             .foregroundStyle(PancakeTheme.inkTertiary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, minHeight: 220)
     }
 

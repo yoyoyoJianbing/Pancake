@@ -217,6 +217,12 @@ final class TranslationCoordinator {
                 self.isTranslating = false
             } catch {
                 self.isTranslating = false
+                let message: String
+                if let translationError = error as? TranslationError {
+                    message = L10n.errorDescription(translationError, lang: self.settings.appLanguage)
+                } else {
+                    message = error.localizedDescription
+                }
                 self.output = TranslationOutput(
                     engine: engine,
                     mode: mode,
@@ -224,7 +230,7 @@ final class TranslationCoordinator {
                     translatedText: "",
                     dictionary: nil,
                     isStreaming: false,
-                    errorMessage: error.localizedDescription
+                    errorMessage: message
                 )
             }
         }

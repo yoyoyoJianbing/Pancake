@@ -2,18 +2,26 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-private enum SettingsTab: String, CaseIterable, Identifiable {
-    case general = "通用"
-    case models = "本地模型"
-    case hotkeys = "快捷键"
+private enum SettingsTab: CaseIterable, Identifiable {
+    case general
+    case models
+    case hotkeys
 
-    var id: String { rawValue }
+    var id: Self { self }
 
     var systemImage: String {
         switch self {
         case .general: "hexagon"
         case .models: "cpu"
         case .hotkeys: "command.square"
+        }
+    }
+
+    func title(for lang: AppLanguage) -> String {
+        switch self {
+        case .general: L10n.text("通用", en: "General", language: lang)
+        case .models: L10n.text("本地模型", en: "Models", language: lang)
+        case .hotkeys: L10n.text("快捷键", en: "Shortcuts", language: lang)
         }
     }
 }
@@ -56,7 +64,6 @@ private enum SettingsPalette {
             : NSColor(srgbRed: 0.48, green: 0.48, blue: 0.50, alpha: 1.0)     // #7A7A80
     })
 
-    // Warm honey-gold accent used with restraint on active tabs, radios, checkboxes, and borders
     static let honeyGold = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.941, green: 0.761, blue: 0.294, alpha: 1.0) // #F0C24B
@@ -75,13 +82,17 @@ private enum SettingsPalette {
 struct SettingsView: View {
     @Bindable var settings: SettingsStore
     @Bindable var modelManager: MLXModelManager
+    @Bindable var updateService: UpdateService
     let onHotkeysChanged: () -> Void
+    let onLanguageChanged: () -> Void
 
     @State private var selectedTab: SettingsTab = .general
     @State private var customModelInput = ""
     @State private var launchAtLogin = LaunchAtLoginManager.isEnabled
     @State private var launchAtLoginError: String?
     @State private var hasAccessibility = TextSelectionGrabber.hasAccessibilityPermission
+
+    private var lang: AppLanguage { settings.appLanguage }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -103,7 +114,7 @@ struct SettingsView: View {
                 .padding(.vertical, 24)
             }
         }
-        .frame(width: 560, height: 540)
+        .frame(width: 560, height: 560)
         .background(SettingsPalette.windowBackground)
         .onAppear {
             modelManager.refreshLocalStates()
@@ -112,7 +123,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Top Icon Tab Bar (Shottr-style)
+    // MARK: - Top Icon Tab Bar
 
     private var topTabBar: some View {
         HStack(spacing: 14) {
@@ -129,11 +140,11 @@ struct SettingsView: View {
                             .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
                             .frame(height: 22)
 
-                        Text(tab.rawValue)
+                        Text(tab.title(for: lang))
                             .font(.system(size: 11.5, weight: isSelected ? .medium : .regular))
                             .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
                     }
-                    .frame(width: 76, height: 54)
+                    .frame(width: 78, height: 54)
                     .background {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -164,43 +175,54 @@ struct SettingsView: View {
     // MARK: - General Tab
 
     private var generalContent: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            // Visual selector cards for default translation engine
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("默认翻译引擎")
+                Text(L10n.text("默认翻译引擎", en: "Default Engine", language: lang))
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(SettingsPalette.inkPrimary)
 
                 HStack(spacing: 14) {
-                    enginePreviewCard(
-                        engine: .localMLX,
-                        subtitle: "离线私密 · 语境更准",
-                        icon: "cpu"
-                    )
-                    enginePreviewCard(
-                        engine: .google,
-                        subtitle: "零内存 · 秒级响应",
-                        icon: "globe"
-                    )
+                    enginePreviewCard(engine: .localMLX, icon: "cpu")
+                    enginePreviewCard(engine: .google, icon: "globe")
                 }
             }
 
             sectionDivider
 
-            // Classic Mac right-aligned label form
             VStack(spacing: 16) {
-                formRow("开机自启") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HoneyCheckbox(label: "登录 macOS 时自动启动 Pancake", isOn: $launchAtLogin)
-                            .onChange(of: launchAtLogin) { _, newValue in
-                                do {
-                                    try LaunchAtLoginManager.setEnabled(newValue)
-                                    launchAtLoginError = nil
-                                } catch {
-                                    launchAtLoginError = error.localizedDescription
-                                    launchAtLogin = LaunchAtLoginManager.isEnabled
-                                }
+                formRow(L10n.text("界面语言", en: "Language", language: lang)) {
+                    HStack(spacing: 16) {
+                        ForEach(AppLanguage.allCases) { option in
+                            HoneyRadioOption(
+                                label: L10n.languageOptionName(option, lang: lang),
+                                isSelected: settings.appLanguage == option
+                            ) {
+                                settings.appLanguage = option
+                                onLanguageChanged()
                             }
+                        }
+                    }
+                }
+
+                formRow(L10n.text("开机自启", en: "Startup", language: lang)) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HoneyCheckbox(
+                            label: L10n.text(
+                                "登录 macOS 时自动启动 Pancake",
+                                en: "Launch Pancake at login",
+                                language: lang
+                            ),
+                            isOn: $launchAtLogin
+                        )
+                        .onChange(of: launchAtLogin) { _, newValue in
+                            do {
+                                try LaunchAtLoginManager.setEnabled(newValue)
+                                launchAtLoginError = nil
+                            } catch {
+                                launchAtLoginError = error.localizedDescription
+                                launchAtLogin = LaunchAtLoginManager.isEnabled
+                            }
+                        }
                         if let launchAtLoginError {
                             Text(launchAtLoginError)
                                 .font(.system(size: 11.5))
@@ -209,19 +231,27 @@ struct SettingsView: View {
                     }
                 }
 
-                formRow("划词权限") {
+                formRow(L10n.text("划词权限", en: "Accessibility", language: lang)) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
                             Circle()
                                 .fill(hasAccessibility ? Color.green : SettingsPalette.honeyGold)
                                 .frame(width: 7, height: 7)
-                            Text(hasAccessibility ? "已开启辅助功能权限" : "尚未授予辅助功能权限")
-                                .font(.system(size: 13))
-                                .foregroundStyle(SettingsPalette.inkPrimary)
+                            Text(
+                                hasAccessibility
+                                    ? L10n.text("已开启辅助功能权限", en: "Permission granted", language: lang)
+                                    : L10n.text("尚未授予辅助功能权限", en: "Permission required", language: lang)
+                            )
+                            .font(.system(size: 13))
+                            .foregroundStyle(SettingsPalette.inkPrimary)
 
                             Spacer()
 
-                            Button(hasAccessibility ? "刷新" : "前往授权") {
+                            Button(
+                                hasAccessibility
+                                    ? L10n.text("刷新", en: "Refresh", language: lang)
+                                    : L10n.text("前往授权", en: "Open Settings", language: lang)
+                            ) {
                                 if !hasAccessibility {
                                     TextSelectionGrabber.openAccessibilitySettings()
                                 }
@@ -230,52 +260,159 @@ struct SettingsView: View {
                             .buttonStyle(CrispOutlineButtonStyle())
                         }
 
-                        Text("用于在其他软件中选中文字后通过快捷键直接抓取文本并弹窗翻译。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(SettingsPalette.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.text(
+                            "用于在其他软件中选中文字后通过快捷键直接抓取文本并弹窗翻译。",
+                            en: "Allows Pancake to capture selected text from other apps with your shortcut.",
+                            language: lang
+                        ))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(SettingsPalette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
 
             sectionDivider
 
-            formRow("内存释放") {
+            formRow(L10n.text("内存释放", en: "Memory", language: lang)) {
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 16) {
+                    HStack(spacing: 14) {
                         HoneyRadioOption(
-                            label: "5 分钟",
+                            label: L10n.text("5 分钟", en: "5 min", language: lang),
                             isSelected: settings.idleUnloadMinutes == 5
                         ) { settings.idleUnloadMinutes = 5 }
 
                         HoneyRadioOption(
-                            label: "10 分钟",
+                            label: L10n.text("10 分钟", en: "10 min", language: lang),
                             isSelected: settings.idleUnloadMinutes == 10
                         ) { settings.idleUnloadMinutes = 10 }
 
                         HoneyRadioOption(
-                            label: "30 分钟",
+                            label: L10n.text("30 分钟", en: "30 min", language: lang),
                             isSelected: settings.idleUnloadMinutes == 30
                         ) { settings.idleUnloadMinutes = 30 }
 
                         HoneyRadioOption(
-                            label: "常驻",
+                            label: L10n.text("常驻", en: "Keep loaded", language: lang),
                             isSelected: settings.idleUnloadMinutes == 0
                         ) { settings.idleUnloadMinutes = 0 }
                     }
 
-                    Text("本地小模型按需懒加载，连续翻译零等待；空闲达到设定时长后自动释放统一内存。")
+                    Text(L10n.text(
+                        "本地模型按需懒加载，连续翻译零等待；空闲达到设定时长后自动释放统一内存。",
+                        en: "Models load on demand and unload automatically after idling to free unified memory.",
+                        language: lang
+                    ))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(SettingsPalette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            sectionDivider
+
+            updatesSection
+        }
+    }
+
+    private var updatesSection: some View {
+        formRow(L10n.text("软件更新", en: "Updates", language: lang)) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Text("v\(updateService.currentVersion)")
+                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                        .foregroundStyle(SettingsPalette.inkPrimary)
+
+                    updateStatusBadge
+
+                    Spacer()
+
+                    updatePrimaryAction
+                }
+
+                if case .downloading(let progress, _) = updateService.state {
+                    HStack(spacing: 8) {
+                        HoneyProgressBar(progress: progress)
+                        Text("\(Int(progress * 100))%")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(SettingsPalette.inkSecondary)
+                            .frame(width: 34, alignment: .trailing)
+                    }
+                } else if case .available(let release) = updateService.state {
+                    HStack(spacing: 10) {
+                        Text(L10n.text(
+                            "发现新版本 \(release.tagName)",
+                            en: "Version \(release.tagName) is available",
+                            language: lang
+                        ))
+                        .font(.system(size: 12))
+                        .foregroundStyle(SettingsPalette.honeyGoldText)
+
+                        Button(L10n.text("查看更新日志", en: "Release Notes", language: lang)) {
+                            NSWorkspace.shared.open(release.releasePageURL)
+                        }
                         .font(.system(size: 11.5))
                         .foregroundStyle(SettingsPalette.inkSecondary)
+                        .buttonStyle(.plain)
+                    }
+                } else if case .failed(let message) = updateService.state {
+                    Text(message)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
+    @ViewBuilder
+    private var updateStatusBadge: some View {
+        switch updateService.state {
+        case .checking:
+            Text(L10n.text("检查中…", en: "Checking…", language: lang))
+                .font(.system(size: 11.5))
+                .foregroundStyle(SettingsPalette.inkSecondary)
+        case .upToDate:
+            Text(L10n.text("已是最新版本", en: "Up to date", language: lang))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.green)
+        case .installing:
+            Text(L10n.text("正在安装并重启…", en: "Installing & relaunching…", language: lang))
+                .font(.system(size: 11.5))
+                .foregroundStyle(SettingsPalette.honeyGoldText)
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var updatePrimaryAction: some View {
+        switch updateService.state {
+        case .available(let release):
+            Button(L10n.text("下载并更新", en: "Download & Install", language: lang)) {
+                updateService.downloadAndInstall(release, language: lang)
+            }
+            .buttonStyle(HoneyPrimaryButtonStyle())
+
+        case .downloading:
+            Button(L10n.text("取消", en: "Cancel", language: lang)) {
+                updateService.cancel()
+            }
+            .buttonStyle(CrispOutlineButtonStyle())
+
+        case .checking, .installing:
+            EmptyView()
+
+        case .idle, .upToDate, .failed:
+            Button(L10n.text("检查更新", en: "Check for Updates", language: lang)) {
+                updateService.checkForUpdates(language: lang)
+            }
+            .buttonStyle(CrispOutlineButtonStyle())
+        }
+    }
+
     private func enginePreviewCard(
         engine: TranslationEngine,
-        subtitle: String,
         icon: String
     ) -> some View {
         let isSelected = settings.defaultEngine == engine
@@ -288,7 +425,7 @@ struct SettingsView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(SettingsPalette.subtleSurface)
-                        .frame(height: 68)
+                        .frame(height: 66)
                         .overlay(
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .strokeBorder(
@@ -301,13 +438,13 @@ struct SettingsView: View {
                         Image(systemName: icon)
                             .font(.system(size: 20, weight: .regular))
                             .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
-                        Text(subtitle)
+                        Text(L10n.engineSubtitle(engine, lang: lang))
                             .font(.system(size: 11))
                             .foregroundStyle(SettingsPalette.inkSecondary)
                     }
                 }
 
-                Text(engine.displayName)
+                Text(L10n.engineName(engine, lang: lang))
                     .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
                     .foregroundStyle(SettingsPalette.inkPrimary)
             }
@@ -321,9 +458,8 @@ struct SettingsView: View {
 
     private var modelsContent: some View {
         VStack(alignment: .leading, spacing: 20) {
-            // Runtime & Mirror settings in clean left-right form rows
             VStack(spacing: 14) {
-                formRow("运行状态") {
+                formRow(L10n.text("运行状态", en: "Status", language: lang)) {
                     HStack(spacing: 8) {
                         Circle()
                             .fill(runtimeDotColor)
@@ -333,7 +469,7 @@ struct SettingsView: View {
                             .foregroundStyle(SettingsPalette.inkPrimary)
                         Spacer()
                         if modelManager.runtimeState != .idle {
-                            Button("释放内存") {
+                            Button(L10n.text("释放内存", en: "Unload", language: lang)) {
                                 modelManager.unloadCurrentModel()
                             }
                             .buttonStyle(CrispOutlineButtonStyle())
@@ -341,12 +477,12 @@ struct SettingsView: View {
                     }
                 }
 
-                formRow("下载源") {
+                formRow(L10n.text("下载源", en: "Mirror", language: lang)) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 14) {
                             ForEach(HuggingFaceMirror.allCases) { item in
                                 HoneyRadioOption(
-                                    label: shortMirrorName(item),
+                                    label: L10n.mirrorShortName(item, lang: lang),
                                     isSelected: settings.mirror == item
                                 ) {
                                     settings.mirror = item
@@ -372,9 +508,8 @@ struct SettingsView: View {
 
             sectionDivider
 
-            // Model Catalog
             VStack(alignment: .leading, spacing: 0) {
-                Text("MLX 模型库")
+                Text(L10n.text("可用本地模型", en: "Available Models", language: lang))
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(SettingsPalette.inkPrimary)
                     .padding(.bottom, 10)
@@ -389,21 +524,27 @@ struct SettingsView: View {
 
             sectionDivider
 
-            // Add Custom Model ID
-            formRow("自定义模型") {
+            formRow(L10n.text("自定义模型", en: "Custom Repo", language: lang)) {
                 HStack(spacing: 8) {
-                    TextField("例如 mlx-community/Qwen3-1.7B-4bit", text: $customModelInput)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12.5, design: .monospaced))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(SettingsPalette.subtleSurface, in: RoundedRectangle(cornerRadius: 7))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 7)
-                                .strokeBorder(SettingsPalette.divider, lineWidth: 0.75)
-                        )
+                    TextField(
+                        L10n.text(
+                            "例如 mlx-community/Qwen3-1.7B-4bit",
+                            en: "e.g. mlx-community/Qwen3-1.7B-4bit",
+                            language: lang
+                        ),
+                        text: $customModelInput
+                    )
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12.5, design: .monospaced))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(SettingsPalette.subtleSurface, in: RoundedRectangle(cornerRadius: 7))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7)
+                            .strokeBorder(SettingsPalette.divider, lineWidth: 0.75)
+                    )
 
-                    Button("添加") {
+                    Button(L10n.text("添加", en: "Add", language: lang)) {
                         settings.addCustomModel(id: customModelInput)
                         customModelInput = ""
                         modelManager.refreshLocalStates()
@@ -437,19 +578,19 @@ struct SettingsView: View {
                         .font(.system(size: 13.5, weight: .medium))
                         .foregroundStyle(SettingsPalette.inkPrimary)
 
-                    Text(model.tierLabel)
+                    Text(L10n.modelTier(model, lang: lang))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(SettingsPalette.honeyGoldText)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1.5)
                         .background(SettingsPalette.honeyGold.opacity(0.16), in: Capsule())
 
-                    Text(model.sizeDescription)
+                    Text(L10n.modelSize(model, lang: lang))
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(SettingsPalette.inkSecondary)
                 }
 
-                Text(model.summary)
+                Text(L10n.modelSummary(model, lang: lang))
                     .font(.system(size: 11.5))
                     .foregroundStyle(SettingsPalette.inkSecondary)
                     .lineLimit(2)
@@ -464,11 +605,12 @@ struct SettingsView: View {
                     }
                     .padding(.top, 4)
                 } else if case .downloaded(let sizeBytes) = downloadState {
-                    Text("已就绪 · \(ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file))")
+                    let sizeText = ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
+                    Text(L10n.text("已就绪 · \(sizeText)", en: "Installed · \(sizeText)", language: lang))
                         .font(.system(size: 11))
                         .foregroundStyle(.green)
                 } else if case .failed(let reason) = downloadState {
-                    Text("下载失败：\(reason)")
+                    Text(L10n.text("下载失败：\(reason)", en: "Download failed: \(reason)", language: lang))
                         .font(.system(size: 11))
                         .foregroundStyle(.red)
                         .lineLimit(2)
@@ -480,20 +622,20 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 switch downloadState {
                 case .notDownloaded, .failed:
-                    Button("下载") {
+                    Button(L10n.text("下载", en: "Download", language: lang)) {
                         modelManager.downloadModel(id: model.id)
                     }
                     .buttonStyle(HoneyPrimaryButtonStyle())
 
                 case .downloading:
-                    Button("取消") {
+                    Button(L10n.text("取消", en: "Cancel", language: lang)) {
                         modelManager.cancelDownload(id: model.id)
                     }
                     .buttonStyle(CrispOutlineButtonStyle())
 
                 case .downloaded:
                     if !isSelected {
-                        Button("设为默认") {
+                        Button(L10n.text("使用", en: "Use", language: lang)) {
                             settings.selectedModelID = model.id
                         }
                         .buttonStyle(CrispOutlineButtonStyle())
@@ -508,7 +650,7 @@ struct SettingsView: View {
                             .frame(width: 26, height: 26)
                     }
                     .buttonStyle(.plain)
-                    .help("删除本地模型文件")
+                    .help(L10n.text("删除本地模型文件", en: "Delete local model files", language: lang))
                 }
 
                 if model.isCustom && !downloadState.isDownloading {
@@ -522,7 +664,7 @@ struct SettingsView: View {
                             .frame(width: 22, height: 22)
                     }
                     .buttonStyle(.plain)
-                    .help("从列表移除")
+                    .help(L10n.text("从列表移除", en: "Remove from list", language: lang))
                 }
             }
         }
@@ -540,28 +682,36 @@ struct SettingsView: View {
     private var hotkeysContent: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(spacing: 18) {
-                formRow("呼出翻译面板") {
+                formRow(L10n.text("呼出翻译面板", en: "Toggle Pancake", language: lang)) {
                     VStack(alignment: .leading, spacing: 5) {
-                        ShortcutRecorderButton(shortcut: $settings.togglePanelShortcut) {
+                        ShortcutRecorderButton(shortcut: $settings.togglePanelShortcut, language: lang) {
                             onHotkeysChanged()
                         }
-                        Text("随时在任意桌面或全屏应用中快速呼出 / 隐藏 Pancake。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(SettingsPalette.inkSecondary)
+                        Text(L10n.text(
+                            "随时在任意桌面或全屏应用中快速呼出 / 隐藏 Pancake。",
+                            en: "Show or hide the Pancake panel from anywhere on your Mac.",
+                            language: lang
+                        ))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(SettingsPalette.inkSecondary)
                     }
                 }
 
                 sectionDivider
 
-                formRow("全局划词翻译") {
+                formRow(L10n.text("全局划词翻译", en: "Translate Selection", language: lang)) {
                     VStack(alignment: .leading, spacing: 5) {
-                        ShortcutRecorderButton(shortcut: $settings.selectionTranslateShortcut) {
+                        ShortcutRecorderButton(shortcut: $settings.selectionTranslateShortcut, language: lang) {
                             onHotkeysChanged()
                         }
-                        Text("在浏览器、PDF 或编辑器中选中文字后按下，自动取词并弹出翻译结果。")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(SettingsPalette.inkSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.text(
+                            "在浏览器、PDF 或编辑器中选中文字后按下，自动取词并弹出翻译结果。",
+                            en: "Highlight text in any app and press this shortcut to translate it immediately.",
+                            language: lang
+                        ))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(SettingsPalette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -578,19 +728,11 @@ struct SettingsView: View {
             Text(label)
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(SettingsPalette.inkPrimary)
-                .frame(width: 110, alignment: .trailing)
+                .frame(width: 112, alignment: .trailing)
                 .padding(.top, 2)
 
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func shortMirrorName(_ mirror: HuggingFaceMirror) -> String {
-        switch mirror {
-        case .official: "官方源"
-        case .hfMirror: "国内镜像"
-        case .custom: "自定义"
         }
     }
 
@@ -605,11 +747,13 @@ struct SettingsView: View {
     private var runtimeStatusLabel: String {
         switch modelManager.runtimeState {
         case .idle:
-            "空闲（未占用内存）"
+            return L10n.text("空闲（未占用内存）", en: "Idle (0 MB in memory)", language: lang)
         case .loading(let id):
-            "正在加载 \(id.components(separatedBy: "/").last ?? id)…"
+            let name = id.components(separatedBy: "/").last ?? id
+            return L10n.text("正在加载 \(name)…", en: "Loading \(name)…", language: lang)
         case .ready(let id):
-            "已加载 \(id.components(separatedBy: "/").last ?? id)"
+            let name = id.components(separatedBy: "/").last ?? id
+            return L10n.text("已加载 \(name)", en: "Loaded · \(name)", language: lang)
         }
     }
 }
@@ -733,6 +877,7 @@ private struct HoneyPrimaryButtonStyle: ButtonStyle {
 // Captures a single modifier+key combination for global hotkey customization.
 struct ShortcutRecorderButton: View {
     @Binding var shortcut: HotkeyShortcut
+    let language: AppLanguage
     let onChanged: () -> Void
 
     @State private var isRecording = false
@@ -742,20 +887,24 @@ struct ShortcutRecorderButton: View {
         Button {
             toggleRecording()
         } label: {
-            Text(isRecording ? "请按下快捷键…" : shortcut.displayString)
-                .font(.system(size: 12.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(isRecording ? SettingsPalette.honeyGoldText : SettingsPalette.inkPrimary)
-                .frame(minWidth: 120)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(SettingsPalette.subtleSurface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .strokeBorder(
-                            isRecording ? SettingsPalette.honeyGold : SettingsPalette.divider,
-                            lineWidth: isRecording ? 1.5 : 0.75
-                        )
-                )
+            Text(
+                isRecording
+                    ? L10n.text("请按下快捷键…", en: "Press shortcut…", language: language)
+                    : shortcut.displayString
+            )
+            .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+            .foregroundStyle(isRecording ? SettingsPalette.honeyGoldText : SettingsPalette.inkPrimary)
+            .frame(minWidth: 128)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(SettingsPalette.subtleSurface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .strokeBorder(
+                        isRecording ? SettingsPalette.honeyGold : SettingsPalette.divider,
+                        lineWidth: isRecording ? 1.5 : 0.75
+                    )
+            )
         }
         .buttonStyle(.plain)
         .onDisappear {
