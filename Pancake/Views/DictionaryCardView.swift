@@ -4,6 +4,7 @@ import SwiftUI
 struct DictionaryCardView: View {
     let entry: DictionaryEntry
     let language: AppLanguage
+    let speakPhase: SpeakButtonPhase
     let onSpeakWord: () -> Void
 
     var body: some View {
@@ -37,10 +38,11 @@ struct DictionaryCardView: View {
 
             Spacer()
 
-            GhostIconButton(
-                systemName: "speaker.wave.2",
+            SpeakIconButton(
+                phase: speakPhase,
                 helpText: L10n.text("朗读发音", en: "Pronounce", language: language),
                 size: 24,
+                iconSize: 12,
                 action: onSpeakWord
             )
         }

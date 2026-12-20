@@ -154,6 +154,87 @@ struct TactileButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - Speaker Button with Loading Spinner & Animated Wave State
+
+enum SpeakButtonPhase: Equatable {
+    case idle
+    case loading
+    case playing
+}
+
+struct SpeakIconButton: View {
+    let phase: SpeakButtonPhase
+    let helpText: String
+    var size: CGFloat = 26
+    var iconSize: CGFloat = 12
+    let action: () -> Void
+
+    @State private var isHovering = false
+    @State private var spinAngle: Double = 0
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                switch phase {
+                case .idle:
+                    Image(systemName: "speaker.wave.2")
+                        .font(.system(size: iconSize, weight: .medium))
+                        .foregroundStyle(isHovering ? PancakeTheme.inkPrimary : PancakeTheme.inkTertiary)
+
+                case .loading:
+                    ZStack {
+                        Circle()
+                            .stroke(PancakeTheme.accent.opacity(0.22), lineWidth: 1.5)
+                        Circle()
+                            .trim(from: 0, to: 0.72)
+                            .stroke(
+                                PancakeTheme.accent,
+                                style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(spinAngle))
+                    }
+                    .frame(width: iconSize, height: iconSize)
+                    .onAppear {
+                        spinAngle = 0
+                        withAnimation(.linear(duration: 0.75).repeatForever(autoreverses: false)) {
+                            spinAngle = 360
+                        }
+                    }
+                    .onDisappear {
+                        spinAngle = 0
+                    }
+
+                case .playing:
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.system(size: iconSize, weight: .medium))
+                        .foregroundStyle(PancakeTheme.accent)
+                        .symbolEffect(.variableColor.iterative.dimInactiveLayers)
+                }
+            }
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(backgroundColor)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileButtonStyle())
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                isHovering = hovering
+            }
+        }
+        .help(helpText)
+    }
+
+    private var backgroundColor: Color {
+        if phase != .idle {
+            return PancakeTheme.accent.opacity(isHovering ? 0.18 : 0.12)
+        }
+        return isHovering ? PancakeTheme.hoverFill : .clear
+    }
+}
+
 // MARK: - Monochrome Icon Engine Switcher
 
 struct EngineSegmentedSwitch: View {

@@ -59,6 +59,27 @@ enum TranslationLanguage: String, CaseIterable, Identifiable, Codable, Sendable 
     }
 }
 
+enum SpeechAccent: String, CaseIterable, Identifiable, Codable, Sendable {
+    case us
+    case uk
+
+    var id: String { rawValue }
+
+    var englishLocale: String {
+        switch self {
+        case .us: "en-US"
+        case .uk: "en-GB"
+        }
+    }
+
+    var youdaoType: Int {
+        switch self {
+        case .uk: 1
+        case .us: 2
+        }
+    }
+}
+
 struct LanguageDirection: Equatable, Sendable {
     var source: TranslationLanguage
     var target: TranslationLanguage

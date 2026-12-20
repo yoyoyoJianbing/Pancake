@@ -27,7 +27,7 @@ final class TranslationCoordinator {
     var manualDirection: LanguageDirection?
     var output: TranslationOutput?
     var isTranslating: Bool = false
-    var isSpeaking: Bool = false
+    var speechState: SpeechPlaybackState = .idle
     var isCurrentEntrySavedInVocab: Bool = false
 
     init(
@@ -47,8 +47,8 @@ final class TranslationCoordinator {
             .localMLX: mlx
         ]
 
-        self.speechService.onSpeakingStateChanged = { [weak self] speaking in
-            self?.isSpeaking = speaking
+        self.speechService.onStateChanged = { [weak self] newState in
+            self?.speechState = newState
         }
     }
 
@@ -239,6 +239,7 @@ final class TranslationCoordinator {
     func clearInput() {
         autoTranslateTask?.cancel()
         activeTask?.cancel()
+        speechService.stop()
         inputText = ""
         manualDirection = nil
         lastSubmittedSignature = nil
@@ -248,12 +249,28 @@ final class TranslationCoordinator {
     }
 
     func speakSource() {
-        speechService.speak(inputText, language: resolvedDirection.source)
+        speechService.speak(inputText, language: resolvedDirection.source, target: .source)
+    }
+
+    func speakDictionaryWord() {
+        let word = output?.dictionary?.word ?? inputText
+        speechService.speak(word, language: .english, target: .dictionaryWord)
     }
 
     func speakTranslation() {
         guard let text = output?.copyableText, !text.isEmpty else { return }
-        speechService.speak(text, language: resolvedDirection.target)
+        speechService.speak(text, language: resolvedDirection.target, target: .translation)
+    }
+
+    func speakButtonPhase(for target: SpeechTarget) -> SpeakButtonPhase {
+        switch speechState {
+        case .loading(let active) where active == target:
+            .loading
+        case .playing(let active) where active == target:
+            .playing
+        default:
+            .idle
+        }
     }
 
     // MARK: - History & Vocabulary Persistence

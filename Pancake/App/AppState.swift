@@ -30,7 +30,7 @@ final class AppState {
     init() {
         let settings = SettingsStore()
         let modelManager = MLXModelManager(settings: settings)
-        let speechService = SpeechService()
+        let speechService = SpeechService(settings: settings)
         let updateService = UpdateService()
         let coordinator = TranslationCoordinator(
             settings: settings,

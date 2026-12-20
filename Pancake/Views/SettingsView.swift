@@ -256,6 +256,19 @@ struct SettingsView: View {
                     }
                 }
 
+                formRow(L10n.text("英文发音", en: "Pronunciation", language: lang)) {
+                    HStack(spacing: 16) {
+                        ForEach(SpeechAccent.allCases) { accent in
+                            HoneyRadioOption(
+                                label: L10n.speechAccentName(accent, lang: lang),
+                                isSelected: settings.speechAccent == accent
+                            ) {
+                                settings.speechAccent = accent
+                            }
+                        }
+                    }
+                }
+
                 formRow(L10n.text("开机自启", en: "Startup", language: lang)) {
                     VStack(alignment: .leading, spacing: 4) {
                         HoneyCheckbox(

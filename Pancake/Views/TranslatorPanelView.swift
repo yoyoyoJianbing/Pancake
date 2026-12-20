@@ -277,8 +277,8 @@ struct TranslatorPanelView: View {
 
             if !coordinator.inputText.isEmpty {
                 HStack(spacing: 2) {
-                    GhostIconButton(
-                        systemName: "speaker.wave.2",
+                    SpeakIconButton(
+                        phase: coordinator.speakButtonPhase(for: .source),
                         helpText: L10n.text("朗读原文", en: "Speak source", language: lang),
                         size: 24,
                         iconSize: 12,
@@ -354,7 +354,8 @@ struct TranslatorPanelView: View {
             DictionaryCardView(
                 entry: dictionary,
                 language: lang,
-                onSpeakWord: coordinator.speakSource
+                speakPhase: coordinator.speakButtonPhase(for: .dictionaryWord),
+                onSpeakWord: coordinator.speakDictionaryWord
             )
             .transition(.opacity)
         } else {
@@ -419,8 +420,8 @@ struct TranslatorPanelView: View {
                 copyToPasteboard(output.copyableText)
             }
 
-            GhostIconButton(
-                systemName: "speaker.wave.2",
+            SpeakIconButton(
+                phase: coordinator.speakButtonPhase(for: .translation),
                 helpText: L10n.text("朗读译文", en: "Speak translation", language: lang),
                 size: 26,
                 iconSize: 12,

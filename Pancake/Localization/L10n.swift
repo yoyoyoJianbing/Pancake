@@ -132,6 +132,13 @@ enum L10n {
         }
     }
 
+    static func speechAccentName(_ accent: SpeechAccent, lang: AppLanguage) -> String {
+        switch accent {
+        case .us: text("美音 (US)", en: "American (US)", language: lang)
+        case .uk: text("英音 (UK)", en: "British (UK)", language: lang)
+        }
+    }
+
     // MARK: - Error Messages
 
     static func errorDescription(_ error: TranslationError, lang: AppLanguage) -> String {

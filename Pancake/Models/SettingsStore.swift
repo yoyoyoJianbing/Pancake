@@ -17,10 +17,15 @@ final class SettingsStore {
         static let togglePanelShortcut = "pancake.togglePanelShortcut"
         static let selectionTranslateShortcut = "pancake.selectionTranslateShortcut"
         static let appLanguage = "pancake.appLanguage"
+        static let speechAccent = "pancake.speechAccent"
     }
 
     var appLanguage: AppLanguage {
         didSet { defaults.set(appLanguage.rawValue, forKey: Key.appLanguage) }
+    }
+
+    var speechAccent: SpeechAccent {
+        didSet { defaults.set(speechAccent.rawValue, forKey: Key.speechAccent) }
     }
 
     var defaultEngine: TranslationEngine {
@@ -103,6 +108,10 @@ final class SettingsStore {
         self.appLanguage = AppLanguage(
             rawValue: defaults.string(forKey: Key.appLanguage) ?? ""
         ) ?? .system
+
+        self.speechAccent = SpeechAccent(
+            rawValue: defaults.string(forKey: Key.speechAccent) ?? ""
+        ) ?? .us
     }
 
     var allModels: [LocalModelPreset] {
