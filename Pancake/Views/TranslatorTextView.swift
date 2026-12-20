@@ -30,7 +30,7 @@ struct TranslatorTextView: NSViewRepresentable {
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
-        textView.font = NSFont.systemFont(ofSize: 14, weight: .regular)
+        textView.font = NSFont.systemFont(ofSize: 14.5, weight: .regular)
         textView.textColor = NSColor(PancakeTheme.inkSecondary)
         textView.insertionPointColor = NSColor(PancakeTheme.accent)
         textView.textContainerInset = NSSize(width: 0, height: 3)
@@ -41,10 +41,10 @@ struct TranslatorTextView: NSViewRepresentable {
         textView.placeholderString = placeholder
 
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = 3
+        paragraph.lineSpacing = 4
         textView.defaultParagraphStyle = paragraph
         textView.typingAttributes = [
-            .font: NSFont.systemFont(ofSize: 14, weight: .regular),
+            .font: NSFont.systemFont(ofSize: 14.5, weight: .regular),
             .foregroundColor: NSColor(PancakeTheme.inkSecondary),
             .paragraphStyle: paragraph
         ]

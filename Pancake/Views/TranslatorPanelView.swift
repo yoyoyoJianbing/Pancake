@@ -7,7 +7,7 @@ private enum PanelTab: String, CaseIterable {
     case library
 }
 
-// Unified borderless architectural translator panel with adaptive downward height.
+// Sculpted negative-space translator panel using tonal surface elevation instead of horizontal rules.
 struct TranslatorPanelView: View {
     @Bindable var coordinator: TranslationCoordinator
     let isPinned: Bool
@@ -15,48 +15,113 @@ struct TranslatorPanelView: View {
     let onOpenSettings: () -> Void
     let onHeightChange: (CGFloat) -> Void
 
+    private static let headerTotalHeight: CGFloat = 48
+    private static let smoothHeightSpring = Animation.spring(response: 0.28, dampingFraction: 0.88)
+
     @State private var activeTab: PanelTab = .translator
     @State private var copiedFeedback = false
-    @State private var inputHeight: CGFloat = 28
+    @State private var inputHeight: CGFloat = 30
+    @State private var translatorBodyHeight: CGFloat = 62
+    @State private var libraryBodyHeight: CGFloat = 260
+    @State private var isDirectionHovering = false
 
     private var lang: AppLanguage {
         coordinator.settings.appLanguage
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            topHeaderBar
-            WhisperDivider()
-
-            if activeTab == .translator {
-                translatorCanvas
-            } else {
-                HistoryVocabView(
-                    language: lang,
-                    onSelectRecord: { record in
-                        coordinator.loadRecordIntoPanel(record)
-                        activeTab = .translator
-                    },
-                    onSpeakText: { text in
-                        coordinator.speechService.speak(text, language: .auto)
-                    }
-                )
-                .frame(height: 416)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.height
-        } action: { newHeight in
-            onHeightChange(newHeight)
-        }
-        .frame(width: FloatingPanelController.panelWidth)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(VisualEffectBackground(material: .popover, blendingMode: .behindWindow))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    private var targetCardHeight: CGFloat {
+        let body = activeTab == .translator ? translatorBodyHeight : libraryBodyHeight
+        return min(
+            max(Self.headerTotalHeight + body, FloatingPanelController.minCardHeight),
+            FloatingPanelController.maxCardHeight
+        )
     }
 
-    // MARK: - Whisper Header
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.clear
+
+            // Soft diffused drop shadow synchronized 1:1 with the GPU card spring
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.black.opacity(0.20))
+                .frame(
+                    width: FloatingPanelController.cardWidth - 6,
+                    height: max(targetCardHeight - 4, 48)
+                )
+                .blur(radius: 12)
+                .offset(y: 6)
+                .allowsHitTesting(false)
+                .animation(Self.smoothHeightSpring, value: targetCardHeight)
+
+            // Unified native vibrancy shell with subtle top-down specular glass rim
+            VStack(spacing: 0) {
+                topHeaderBar
+
+                ZStack(alignment: .top) {
+                    if activeTab == .translator {
+                        translatorCanvas
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) { proxy in
+                                proxy.size.height
+                            } action: { newBodyHeight in
+                                translatorBodyHeight = newBodyHeight
+                            }
+                            .transition(.opacity)
+                    } else {
+                        HistoryVocabView(
+                            language: lang,
+                            onSelectRecord: { record in
+                                coordinator.loadRecordIntoPanel(record)
+                                withAnimation(Self.smoothHeightSpring) {
+                                    activeTab = .translator
+                                }
+                            },
+                            onSpeakText: { text in
+                                coordinator.speechService.speak(text, language: .auto)
+                            },
+                            onDesiredHeightChanged: { newLibraryHeight in
+                                libraryBodyHeight = newLibraryHeight
+                            }
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .transition(.opacity)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .clipped()
+            }
+            .frame(width: FloatingPanelController.cardWidth, height: targetCardHeight, alignment: .top)
+            .background(VisualEffectBackground(material: .popover, blendingMode: .behindWindow, cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [PancakeTheme.glassRimTop, PancakeTheme.glassRimBottom],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.75
+                    )
+                    .allowsHitTesting(false)
+            )
+            .animation(Self.smoothHeightSpring, value: targetCardHeight)
+            .animation(.easeOut(duration: 0.16), value: activeTab)
+        }
+        .frame(
+            width: FloatingPanelController.windowWidth,
+            height: FloatingPanelController.windowHeight,
+            alignment: .top
+        )
+        .onAppear {
+            onHeightChange(targetCardHeight)
+        }
+        .onChange(of: targetCardHeight) { _, newHeight in
+            onHeightChange(newHeight)
+        }
+    }
+
+    // MARK: - Line-Free Whisper Header
 
     private var topHeaderBar: some View {
         HStack(spacing: 8) {
@@ -71,8 +136,9 @@ struct TranslatorPanelView: View {
                 directionSwitchButton
             } else {
                 Text(L10n.text("历史与生词本", en: "History & Saved", language: lang))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(PancakeTheme.inkPrimary)
+                    .padding(.leading, 2)
             }
 
             Spacer(minLength: 4)
@@ -85,7 +151,9 @@ struct TranslatorPanelView: View {
                         : L10n.text("返回翻译", en: "Back to Translator", language: lang),
                     isActive: activeTab == .library
                 ) {
-                    activeTab = activeTab == .translator ? .library : .translator
+                    withAnimation(Self.smoothHeightSpring) {
+                        activeTab = activeTab == .translator ? .library : .translator
+                    }
                 }
 
                 GhostIconButton(
@@ -104,8 +172,10 @@ struct TranslatorPanelView: View {
                 )
             }
         }
-        .padding(.horizontal, 14)
-        .frame(height: 42)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .frame(height: Self.headerTotalHeight)
     }
 
     private var directionSwitchButton: some View {
@@ -123,20 +193,33 @@ struct TranslatorPanelView: View {
                 Text(src)
                     .font(.system(size: 11.5, weight: .medium))
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                 Text(dst)
                     .font(.system(size: 11.5, weight: .medium))
             }
-            .foregroundStyle(isManual ? PancakeTheme.accent : PancakeTheme.inkSecondary)
+            .foregroundStyle(
+                isManual
+                    ? PancakeTheme.accent
+                    : (isDirectionHovering ? PancakeTheme.inkPrimary : PancakeTheme.inkTertiary)
+            )
             .padding(.horizontal, 8)
             .frame(height: 24)
             .background(
-                isManual ? PancakeTheme.accent.opacity(0.12) : PancakeTheme.subtleFill,
-                in: Capsule(style: .continuous)
+                Capsule(style: .continuous)
+                    .fill(
+                        isManual
+                            ? PancakeTheme.accent.opacity(0.14)
+                            : (isDirectionHovering ? PancakeTheme.subtleFill : .clear)
+                    )
             )
             .contentShape(Capsule())
         }
         .buttonStyle(TactileButtonStyle())
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                isDirectionHovering = hovering
+            }
+        }
         .help(
             isManual
                 ? L10n.text(
@@ -152,24 +235,23 @@ struct TranslatorPanelView: View {
         )
     }
 
-    // MARK: - Unified Translator Canvas
+    // MARK: - Negative-Space Input + Tonal Reading Surface
 
     private var translatorCanvas: some View {
         VStack(spacing: 0) {
             inputZone
+
             if let output = coordinator.output {
-                WhisperDivider()
-                outputZone(for: output)
-                if output.errorMessage == nil, !output.copyableText.isEmpty {
-                    WhisperDivider()
-                    footerBar(for: output)
-                }
+                elevatedOutputCard(for: output)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
     }
 
     private var inputZone: some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: 8) {
             TranslatorTextView(
                 text: $coordinator.inputText,
                 placeholder: L10n.text(
@@ -198,37 +280,60 @@ struct TranslatorPanelView: View {
                     GhostIconButton(
                         systemName: "speaker.wave.2",
                         helpText: L10n.text("朗读原文", en: "Speak source", language: lang),
-                        size: 22,
+                        size: 24,
+                        iconSize: 12,
                         action: coordinator.speakSource
                     )
 
                     GhostIconButton(
                         systemName: "xmark",
                         helpText: L10n.text("清空", en: "Clear", language: lang),
-                        size: 22,
+                        size: 24,
+                        iconSize: 11.5,
                         action: coordinator.clearInput
                     )
                 }
-                .padding(.top, 2)
+                .padding(.top, 1)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+        .padding(.bottom, coordinator.output == nil ? 18 : 14)
     }
 
-    // MARK: - Hero Output Zone
+    // MARK: - Luminous Inset Hero Output Card
 
-    private func outputZone(for output: TranslationOutput) -> some View {
-        ScrollView(.vertical, showsIndicators: true) {
-            VStack(alignment: .leading, spacing: 10) {
-                outputContent(for: output)
+    private func elevatedOutputCard(for output: TranslationOutput) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 10) {
+                    outputContent(for: output)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, hasCopyableOutput(output) ? 10 : 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxHeight: 245)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if hasCopyableOutput(output) {
+                integratedActionStrip(for: output)
+            }
         }
-        .frame(maxHeight: 270)
-        .fixedSize(horizontal: false, vertical: true)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(PancakeTheme.readingSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(PancakeTheme.readingSurfaceRim, lineWidth: 0.5)
+                .allowsHitTesting(false)
+        )
+    }
+
+    private func hasCopyableOutput(_ output: TranslationOutput) -> Bool {
+        output.errorMessage == nil && !output.copyableText.isEmpty
     }
 
     @ViewBuilder
@@ -254,8 +359,8 @@ struct TranslatorPanelView: View {
             .transition(.opacity)
         } else {
             Text(output.translatedText)
-                .font(.system(size: 15.5, weight: .regular))
-                .lineSpacing(5)
+                .font(.system(size: 16.5, weight: .regular))
+                .lineSpacing(5.5)
                 .foregroundStyle(PancakeTheme.inkPrimary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -264,10 +369,10 @@ struct TranslatorPanelView: View {
     }
 
     private func inlineErrorView(message: String, engine: TranslationEngine) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(message)
-                .font(.system(size: 13, weight: .regular))
-                .lineSpacing(3)
+                .font(.system(size: 13.5, weight: .regular))
+                .lineSpacing(3.5)
                 .foregroundStyle(PancakeTheme.accent)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -278,9 +383,9 @@ struct TranslatorPanelView: View {
                 }
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(PancakeTheme.inkPrimary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(PancakeTheme.subtleFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(PancakeTheme.subtleFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .buttonStyle(TactileButtonStyle())
 
                 if engine == .localMLX {
@@ -289,19 +394,18 @@ struct TranslatorPanelView: View {
                     }
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(PancakeTheme.accent, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .background(PancakeTheme.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .buttonStyle(TactileButtonStyle())
                 }
             }
         }
     }
 
-    // MARK: - Quiet Action Footer
-
-    private func footerBar(for output: TranslationOutput) -> some View {
-        HStack(spacing: 6) {
+    // Quiet integrated action row resting inside the lower negative space of the reading card
+    private func integratedActionStrip(for output: TranslationOutput) -> some View {
+        HStack(spacing: 4) {
             GhostIconButton(
                 systemName: copiedFeedback ? "checkmark" : "doc.on.doc",
                 helpText: copiedFeedback
@@ -309,7 +413,8 @@ struct TranslatorPanelView: View {
                     : L10n.text("复制译文", en: "Copy", language: lang),
                 isActive: copiedFeedback,
                 activeColor: .green,
-                size: 24
+                size: 26,
+                iconSize: 12
             ) {
                 copyToPasteboard(output.copyableText)
             }
@@ -317,7 +422,8 @@ struct TranslatorPanelView: View {
             GhostIconButton(
                 systemName: "speaker.wave.2",
                 helpText: L10n.text("朗读译文", en: "Speak translation", language: lang),
-                size: 24,
+                size: 26,
+                iconSize: 12,
                 action: coordinator.speakTranslation
             )
 
@@ -328,14 +434,16 @@ struct TranslatorPanelView: View {
                     : L10n.text("收藏到生词本", en: "Save to Vocabulary", language: lang),
                 isActive: coordinator.isCurrentEntrySavedInVocab,
                 activeColor: PancakeTheme.accent,
-                size: 24,
+                size: 26,
+                iconSize: 12,
                 action: coordinator.toggleVocabBookmark
             )
 
             Spacer()
         }
-        .padding(.horizontal, 14)
-        .frame(height: 34)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
     }
 
     private func copyToPasteboard(_ text: String) {

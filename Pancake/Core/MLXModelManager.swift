@@ -130,6 +130,7 @@ final class MLXModelManager {
                     matching: [
                         "*.safetensors",
                         "*.json",
+                        "*.jinja",
                         "tokenizer.model",
                         "*.tiktoken",
                         "*.txt"
@@ -193,6 +194,8 @@ final class MLXModelManager {
         unloadCurrentModel()
         runtimeState = .loading(modelID: modelID)
 
+        await ensureChatTemplateIfMissing(modelID: modelID, snapshotDir: snapshotDir)
+
         do {
             let container = try await LLMModelFactory.shared.loadContainer(
                 from: snapshotDir,
@@ -204,6 +207,40 @@ final class MLXModelManager {
         } catch {
             self.runtimeState = .idle
             throw TranslationError.localModelFailed(error.localizedDescription)
+        }
+    }
+
+    // Backfills chat_template.jinja for models (such as HY-MT1.5) downloaded before *.jinja was included.
+    private func ensureChatTemplateIfMissing(modelID: String, snapshotDir: URL) async {
+        let jinjaURL = snapshotDir.appendingPathComponent("chat_template.jinja")
+        guard !FileManager.default.fileExists(atPath: jinjaURL.path) else { return }
+
+        // Skip if tokenizer_config.json already carries a non-empty inline chat_template
+        let tokenizerConfigURL = snapshotDir.appendingPathComponent("tokenizer_config.json")
+        if let data = try? Data(contentsOf: tokenizerConfigURL),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let existing = json["chat_template"] as? String,
+           !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return
+        }
+
+        // Try fetching chat_template.jinja from the configured Hub endpoint first
+        let endpoint = settings.effectiveHubEndpoint
+        if let fileURL = URL(string: "\(endpoint.absoluteString)/\(modelID)/raw/main/chat_template.jinja") {
+            if let (data, response) = try? await URLSession.shared.data(from: fileURL),
+               let http = response as? HTTPURLResponse,
+               (200...299).contains(http.statusCode),
+               !data.isEmpty {
+                try? data.write(to: jinjaURL, options: .atomic)
+                return
+            }
+        }
+
+        // Offline fallback for Tencent HY-MT1.5 models
+        let lower = modelID.lowercased()
+        if lower.contains("hy-mt") || lower.contains("hunyuan-mt") {
+            let hunyuanTemplate = "{% if messages[0]['role'] == 'system' %}{% set loop_messages = messages[1:] %}{% set system_message = messages[0]['content'] %}<｜hy_begin▁of▁sentence｜>{{ system_message }}<｜hy_place▁holder▁no▁3｜>{% else %}{% set loop_messages = messages %}<｜hy_begin▁of▁sentence｜>{% endif %}{% for message in loop_messages %}{% if message['role'] == 'user' %}<｜hy_User｜>{{ message['content'] }}{% elif message['role'] == 'assistant' %}<｜hy_Assistant｜>{{ message['content'] }}<｜hy_place▁holder▁no▁2｜>{% endif %}{% endfor %}{% if add_generation_prompt %}<｜hy_Assistant｜>{% else %}<｜hy_place▁holder▁no▁8｜>{% endif %}"
+            try? hunyuanTemplate.write(to: jinjaURL, atomically: true, encoding: .utf8)
         }
     }
 

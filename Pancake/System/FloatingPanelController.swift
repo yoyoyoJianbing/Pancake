@@ -6,7 +6,7 @@ enum PanelPlacement {
     case nearCursorOrLast
 }
 
-// Borderless floating NSPanel that accepts keyboard input without ghost titlebar insets.
+// Borderless floating NSPanel that accepts keyboard input and never fights custom placement.
 final class TranslatorPanel: NSPanel {
     var onEscapePressed: (() -> Void)?
 
@@ -16,25 +16,54 @@ final class TranslatorPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) {
         onEscapePressed?()
     }
+
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
+    }
 }
 
-// Manages the macOS menu bar icon and borderless adaptive-height floating panel.
+// Flipped container NSView so y=0 stays glued to the top edge during smooth height animations.
+class TopPinnedContainerView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+// Transparent canvas container that forwards hits inside the active card and passes clicks outside through.
+final class PassThroughContainerView: TopPinnedContainerView {
+    var activeCardRect: NSRect = .zero
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let localPoint = convert(point, from: superview)
+        guard activeCardRect.contains(localPoint) else { return nil }
+        return super.hitTest(point)
+    }
+}
+
+// Manages the macOS menu bar icon and fixed-canvas transparent panel with pure GPU SwiftUI height animations.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
-    static let panelWidth: CGFloat = 400
-    static let minPanelHeight: CGFloat = 84
-    static let maxPanelHeight: CGFloat = 500
-    private static let menuBarGap: CGFloat = 0
+    static let cardWidth: CGFloat = 416
+    static let minCardHeight: CGFloat = 96
+    static let maxCardHeight: CGFloat = 470
+    static let horizontalShadowPad: CGFloat = 20
+    static let bottomShadowPad: CGFloat = 28
+
+    static var windowWidth: CGFloat { cardWidth + horizontalShadowPad * 2 }
+    static var windowHeight: CGFloat { maxCardHeight + bottomShadowPad }
 
     private var statusItem: NSStatusItem?
     private var panel: TranslatorPanel?
+    private var containerView: PassThroughContainerView?
     private var statusMenu: NSMenu?
+
+    private var openMenuItem: NSMenuItem?
+    private var settingsMenuItem: NSMenuItem?
+    private var checkUpdatesMenuItem: NSMenuItem?
+    private var quitMenuItem: NSMenuItem?
 
     private var isProgrammaticFrameChange = false
     private var hasUserDraggedPanel = false
     private var lastManualOrigin: NSPoint?
-    private var desiredHeight: CGFloat = 132
-    private var pendingHeightWorkItem: DispatchWorkItem?
+    private var activeCardHeight: CGFloat = 94
 
     var isPinned: Bool = false {
         didSet {
@@ -46,11 +75,6 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     var onOpenSettings: (() -> Void)?
     var onCheckForUpdates: (() -> Void)?
     var onQuit: (() -> Void)?
-
-    private var openMenuItem: NSMenuItem?
-    private var settingsMenuItem: NSMenuItem?
-    private var checkUpdatesMenuItem: NSMenuItem?
-    private var quitMenuItem: NSMenuItem?
 
     func setup<Content: View>(rootView: Content) {
         setupStatusItem()
@@ -98,39 +122,16 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel?.orderOut(nil)
     }
 
-    // Keeps the panel's top edge locked under the menu bar while height adapts downward to content.
-    // Defers setFrame to the next main runloop turn to avoid AppKit display-cycle re-entrancy crashes.
+    // Updates only the interactive hit-test rect; the visual card height animates 100% on GPU inside SwiftUI.
     func updateContentHeight(_ rawHeight: CGFloat) {
-        let targetHeight = min(max(ceil(rawHeight), Self.minPanelHeight), Self.maxPanelHeight)
-        desiredHeight = targetHeight
-
-        pendingHeightWorkItem?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            self?.applyDesiredHeightIfNeeded()
-        }
-        pendingHeightWorkItem = work
-        DispatchQueue.main.async(execute: work)
-    }
-
-    private func applyDesiredHeightIfNeeded() {
-        guard let panel else { return }
-        let targetHeight = desiredHeight
-        let currentFrame = panel.frame
-        guard abs(currentFrame.height - targetHeight) > 0.5 else { return }
-
-        let lockedTopY = currentFrame.maxY
-        var nextOriginY = lockedTopY - targetHeight
-        if let visible = (panel.screen ?? NSScreen.main)?.visibleFrame {
-            nextOriginY = max(visible.minY + 8, nextOriginY)
-        }
-
-        let nextFrame = NSRect(
-            x: currentFrame.origin.x,
-            y: nextOriginY,
-            width: Self.panelWidth,
-            height: targetHeight
+        let clamped = min(max(ceil(rawHeight), Self.minCardHeight), Self.maxCardHeight)
+        activeCardHeight = clamped
+        containerView?.activeCardRect = NSRect(
+            x: Self.horizontalShadowPad,
+            y: 0,
+            width: Self.cardWidth,
+            height: clamped
         )
-        applyFrameProgrammatically(nextFrame, to: panel)
     }
 
     // MARK: - Private Setup
@@ -176,18 +177,30 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     private func setupPanel<Content: View>(rootView: Content) {
-        let initialRect = NSRect(x: 0, y: 0, width: Self.panelWidth, height: desiredHeight)
-        let containerView = NSView(frame: initialRect)
-        containerView.autoresizingMask = [.width, .height]
+        let canvasRect = NSRect(x: 0, y: 0, width: Self.windowWidth, height: Self.windowHeight)
+        let container = PassThroughContainerView(frame: canvasRect)
+        container.autoresizingMask = [.width, .height]
+        container.activeCardRect = NSRect(
+            x: Self.horizontalShadowPad,
+            y: 0,
+            width: Self.cardWidth,
+            height: activeCardHeight
+        )
 
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.sizingOptions = []
-        hostingView.frame = containerView.bounds
-        hostingView.autoresizingMask = [.width, .height]
-        containerView.addSubview(hostingView)
+        hostingView.safeAreaRegions = []
+        hostingView.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(hostingView)
+        NSLayoutConstraint.activate([
+            hostingView.topAnchor.constraint(equalTo: container.topAnchor),
+            hostingView.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            hostingView.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            hostingView.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        ])
 
         let panel = TranslatorPanel(
-            contentRect: initialRect,
+            contentRect: canvasRect,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -195,20 +208,22 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isMovableByWindowBackground = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        // Shadow is rendered inside SwiftUI so it animates in lockstep with the card at 120fps
+        panel.hasShadow = false
         panel.level = .popUpMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentView = containerView
+        panel.contentView = container
         panel.delegate = self
         panel.onEscapePressed = { [weak self] in
             self?.hide()
         }
 
+        self.containerView = container
         self.panel = panel
     }
 
     private func position(_ panel: NSPanel, placement: PanelPlacement) {
-        let size = NSSize(width: Self.panelWidth, height: desiredHeight)
+        let size = NSSize(width: Self.windowWidth, height: Self.windowHeight)
         switch placement {
         case .belowStatusItem:
             hasUserDraggedPanel = false
@@ -217,12 +232,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
                 let screen = buttonWindow.screen ?? NSScreen.main
                 let menuBarBottomY = screen?.visibleFrame.maxY ?? buttonWindow.frame.minY
                 let desiredX = buttonFrame.midX - size.width / 2
-                let desiredY = menuBarBottomY - size.height - Self.menuBarGap
-                let origin = clampedForStatusBar(
-                    NSPoint(x: desiredX, y: desiredY),
-                    size: size,
-                    in: screen
-                )
+                let desiredY = menuBarBottomY - size.height
+                let origin = clampedForStatusBar(NSPoint(x: desiredX, y: desiredY), in: screen)
                 applyFrameProgrammatically(NSRect(origin: origin, size: size), to: panel)
                 return
             }
@@ -231,7 +242,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         case .nearCursorOrLast:
             if hasUserDraggedPanel, let lastManualOrigin {
                 let screen = NSScreen.screens.first { $0.visibleFrame.contains(lastManualOrigin) } ?? NSScreen.main
-                let origin = clampedAnywhere(lastManualOrigin, size: size, in: screen)
+                let origin = clampedAnywhere(lastManualOrigin, in: screen)
                 applyFrameProgrammatically(NSRect(origin: origin, size: size), to: panel)
             } else {
                 positionNearCursor(panel)
@@ -242,42 +253,43 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     private func positionNearCursor(_ panel: NSPanel) {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
-        let size = panel.frame.size
+        let size = NSSize(width: Self.windowWidth, height: Self.windowHeight)
         let desiredOrigin = NSPoint(
             x: mouse.x - size.width / 2,
-            y: mouse.y - size.height - 14
+            y: mouse.y - size.height - 10
         )
-        let origin = clampedAnywhere(desiredOrigin, size: size, in: screen)
+        let origin = clampedAnywhere(desiredOrigin, in: screen)
         applyFrameProgrammatically(NSRect(origin: origin, size: size), to: panel)
     }
 
-    private func clampedForStatusBar(_ origin: NSPoint, size: NSSize, in screen: NSScreen?) -> NSPoint {
+    private func clampedForStatusBar(_ origin: NSPoint, in screen: NSScreen?) -> NSPoint {
         guard let visible = screen?.visibleFrame else { return origin }
         let edgeMargin: CGFloat = 8
-        let minX = visible.minX + edgeMargin
-        let maxX = max(minX, visible.maxX - size.width - edgeMargin)
+        let minX = visible.minX + edgeMargin - Self.horizontalShadowPad
+        let maxX = max(minX, visible.maxX - Self.cardWidth - edgeMargin - Self.horizontalShadowPad)
         let clampedX = min(max(origin.x, minX), maxX)
-        let clampedY = max(visible.minY + edgeMargin, origin.y)
-        return NSPoint(x: clampedX, y: clampedY)
+        return NSPoint(x: clampedX, y: origin.y)
     }
 
-    private func clampedAnywhere(_ origin: NSPoint, size: NSSize, in screen: NSScreen?) -> NSPoint {
+    private func clampedAnywhere(_ origin: NSPoint, in screen: NSScreen?) -> NSPoint {
         guard let visible = screen?.visibleFrame else { return origin }
         let margin: CGFloat = 10
-        let minX = visible.minX + margin
-        let maxX = max(minX, visible.maxX - size.width - margin)
-        let minY = visible.minY + margin
-        let maxY = max(minY, visible.maxY - size.height - Self.menuBarGap)
+        let minX = visible.minX + margin - Self.horizontalShadowPad
+        let maxX = max(minX, visible.maxX - Self.cardWidth - margin - Self.horizontalShadowPad)
+        // Clamp using the active card's top & bottom rather than the full transparent overhang
+        let maxTopY = visible.maxY
+        let minTopY = visible.minY + activeCardHeight + margin
+        let currentTopY = origin.y + Self.windowHeight
+        let clampedTopY = min(max(currentTopY, minTopY), maxTopY)
         return NSPoint(
             x: min(max(origin.x, minX), maxX),
-            y: min(max(origin.y, minY), maxY)
+            y: clampedTopY - Self.windowHeight
         )
     }
 
     private func applyFrameProgrammatically(_ frame: NSRect, to panel: NSPanel) {
         isProgrammaticFrameChange = true
         panel.setFrame(frame, display: true)
-        panel.invalidateShadow()
         isProgrammaticFrameChange = false
     }
 
@@ -328,56 +340,58 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    // Flat top-down hand-drawn single pancake with toasted spots for the macOS menu bar.
+    // Solid negative-space knockout pancake glyph matching native macOS filled menu bar icons.
     private static func makeDoodlePancakeStatusIcon() -> NSImage {
         let size = NSSize(width: 18, height: 18)
         let image = NSImage(size: size, flipped: false) { _ in
-            NSColor.labelColor.setStroke()
-            NSColor.labelColor.setFill()
+            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
 
-            // Slightly organic hand-drawn round pancake outline
-            let rim = NSBezierPath()
-            rim.lineWidth = 1.55
-            rim.lineCapStyle = .round
-            rim.lineJoinStyle = .round
-            rim.move(to: NSPoint(x: 9.0, y: 15.6))
-            rim.curve(
-                to: NSPoint(x: 15.5, y: 9.2),
-                controlPoint1: NSPoint(x: 13.0, y: 15.8),
-                controlPoint2: NSPoint(x: 15.9, y: 12.8)
+            // Solid slightly organic pancake silhouette (~14.6pt optical diameter)
+            let disc = NSBezierPath()
+            disc.move(to: NSPoint(x: 9.0, y: 16.3))
+            disc.curve(
+                to: NSPoint(x: 16.2, y: 9.2),
+                controlPoint1: NSPoint(x: 13.4, y: 16.5),
+                controlPoint2: NSPoint(x: 16.6, y: 13.1)
             )
-            rim.curve(
-                to: NSPoint(x: 9.1, y: 2.5),
-                controlPoint1: NSPoint(x: 15.3, y: 5.2),
-                controlPoint2: NSPoint(x: 12.6, y: 2.3)
+            disc.curve(
+                to: NSPoint(x: 9.1, y: 1.7),
+                controlPoint1: NSPoint(x: 16.0, y: 4.8),
+                controlPoint2: NSPoint(x: 13.0, y: 1.5)
             )
-            rim.curve(
-                to: NSPoint(x: 2.5, y: 9.0),
-                controlPoint1: NSPoint(x: 5.3, y: 2.6),
-                controlPoint2: NSPoint(x: 2.3, y: 5.5)
+            disc.curve(
+                to: NSPoint(x: 1.8, y: 9.0),
+                controlPoint1: NSPoint(x: 4.9, y: 1.8),
+                controlPoint2: NSPoint(x: 1.6, y: 5.1)
             )
-            rim.curve(
-                to: NSPoint(x: 9.0, y: 15.6),
-                controlPoint1: NSPoint(x: 2.6, y: 12.7),
-                controlPoint2: NSPoint(x: 5.4, y: 15.4)
+            disc.curve(
+                to: NSPoint(x: 9.0, y: 16.3),
+                controlPoint1: NSPoint(x: 1.9, y: 13.1),
+                controlPoint2: NSPoint(x: 5.0, y: 16.1)
             )
-            rim.close()
-            rim.stroke()
+            disc.close()
+            NSColor.black.setFill()
+            disc.fill()
 
-            // Three clean hand-drawn diagonal toasted grill scratch lines
-            let scratches: [(NSPoint, NSPoint, NSPoint)] = [
-                (NSPoint(x: 5.8, y: 11.1), NSPoint(x: 8.4, y: 12.1), NSPoint(x: 10.6, y: 12.9)),
-                (NSPoint(x: 5.2, y: 7.9), NSPoint(x: 9.0, y: 9.4), NSPoint(x: 12.7, y: 10.7)),
-                (NSPoint(x: 7.1, y: 5.4), NSPoint(x: 9.8, y: 6.4), NSPoint(x: 12.2, y: 7.5))
+            // Punch out three crisp diagonal toasted grill lines via negative-space clear blend
+            cg.saveGState()
+            cg.setBlendMode(.clear)
+            cg.setLineCap(.round)
+            cg.setLineJoin(.round)
+            cg.setLineWidth(1.55)
+
+            let scratches: [(CGPoint, CGPoint, CGPoint)] = [
+                (CGPoint(x: 5.5, y: 11.4), CGPoint(x: 8.1, y: 12.5), CGPoint(x: 10.6, y: 13.3)),
+                (CGPoint(x: 4.7, y: 7.7), CGPoint(x: 9.0, y: 9.2), CGPoint(x: 13.3, y: 10.6)),
+                (CGPoint(x: 7.4, y: 4.8), CGPoint(x: 10.0, y: 5.7), CGPoint(x: 12.5, y: 6.7))
             ]
-            for (start, mid, end) in scratches {
-                let line = NSBezierPath()
-                line.lineWidth = 1.25
-                line.lineCapStyle = .round
-                line.move(to: start)
-                line.curve(to: end, controlPoint1: mid, controlPoint2: mid)
-                line.stroke()
+            for (start, ctrl, end) in scratches {
+                cg.beginPath()
+                cg.move(to: start)
+                cg.addQuadCurve(to: end, control: ctrl)
+                cg.strokePath()
             }
+            cg.restoreGState()
 
             return true
         }

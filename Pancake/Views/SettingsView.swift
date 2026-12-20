@@ -26,42 +26,78 @@ private enum SettingsTab: CaseIterable, Identifiable {
     }
 }
 
-// Calibrated Shottr-inspired palette for the crisp macOS Settings window.
+// Calibrated Zinc + Warm Honey-Gold palette for the crisp macOS Settings window.
 private enum SettingsPalette {
+    static let headerBackground = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.149, green: 0.149, blue: 0.157, alpha: 1.0) // #262628
+            : NSColor(srgbRed: 0.976, green: 0.976, blue: 0.980, alpha: 1.0) // #F9F9FA
+    })
+
     static let windowBackground = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.118, green: 0.118, blue: 0.125, alpha: 1.0) // #1E1E20
+            ? NSColor(srgbRed: 0.114, green: 0.114, blue: 0.122, alpha: 1.0) // #1D1D1F
             : NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)       // #FFFFFF
+    })
+
+    static let selectedTabFill = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.220, green: 0.220, blue: 0.232, alpha: 1.0) // #38383B
+            : NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)       // #FFFFFF
+    })
+
+    static let hoverTabFill = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1.0, alpha: 0.05)
+            : NSColor(white: 0.0, alpha: 0.04)
     })
 
     static let subtleSurface = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.165, green: 0.165, blue: 0.176, alpha: 1.0) // #2A2A2D
-            : NSColor(srgbRed: 0.965, green: 0.965, blue: 0.970, alpha: 1.0) // #F6F6F7
+            : NSColor(srgbRed: 0.962, green: 0.962, blue: 0.968, alpha: 1.0) // #F5F5F7
+    })
+
+    static let cardCanvas = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.145, green: 0.145, blue: 0.155, alpha: 1.0) // #252527
+            : NSColor(srgbRed: 0.965, green: 0.965, blue: 0.972, alpha: 1.0) // #F6F6F8
+    })
+
+    static let cardMiniSurface = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.205, green: 0.205, blue: 0.218, alpha: 1.0) // #343438
+            : NSColor(srgbRed: 1.0, green: 1.0, blue: 1.0, alpha: 1.0)
     })
 
     static let controlOff = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.24, green: 0.24, blue: 0.26, alpha: 1.0)
-            : NSColor(srgbRed: 0.90, green: 0.90, blue: 0.91, alpha: 1.0)     // #E6E6E8
+            ? NSColor(srgbRed: 0.245, green: 0.245, blue: 0.260, alpha: 1.0)
+            : NSColor(srgbRed: 0.895, green: 0.895, blue: 0.905, alpha: 1.0) // #E4E4E7
     })
 
     static let divider = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(white: 1.0, alpha: 0.10)
+            ? NSColor(white: 1.0, alpha: 0.085)
+            : NSColor(white: 0.0, alpha: 0.075)
+    })
+
+    static let highlightRim = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1.0, alpha: 0.12)
             : NSColor(white: 0.0, alpha: 0.08)
     })
 
     static let inkPrimary = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.94, green: 0.94, blue: 0.95, alpha: 1.0)
+            ? NSColor(srgbRed: 0.945, green: 0.945, blue: 0.955, alpha: 1.0) // #F1F1F3
             : NSColor(srgbRed: 0.114, green: 0.114, blue: 0.122, alpha: 1.0) // #1D1D1F
     })
 
     static let inkSecondary = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.62, green: 0.62, blue: 0.65, alpha: 1.0)
-            : NSColor(srgbRed: 0.48, green: 0.48, blue: 0.50, alpha: 1.0)     // #7A7A80
+            ? NSColor(srgbRed: 0.60, green: 0.60, blue: 0.635, alpha: 1.0)
+            : NSColor(srgbRed: 0.46, green: 0.46, blue: 0.49, alpha: 1.0)
     })
 
     static let honeyGold = Color(nsColor: NSColor(name: nil) { appearance in
@@ -80,26 +116,37 @@ private enum SettingsPalette {
 }
 
 struct SettingsView: View {
+    static let windowWidth: CGFloat = 560
+    static let maxWindowHeight: CGFloat = 640
+    private static let fixedHeaderHeight: CGFloat = 84
+
     @Bindable var settings: SettingsStore
     @Bindable var modelManager: MLXModelManager
     @Bindable var updateService: UpdateService
     let onHotkeysChanged: () -> Void
     let onLanguageChanged: () -> Void
+    let onContentHeightChanged: (CGFloat) -> Void
 
     @State private var selectedTab: SettingsTab = .general
     @State private var customModelInput = ""
     @State private var launchAtLogin = LaunchAtLoginManager.isEnabled
     @State private var launchAtLoginError: String?
     @State private var hasAccessibility = TextSelectionGrabber.hasAccessibilityPermission
+    @State private var measuredBodyHeight: CGFloat = 460
 
     private var lang: AppLanguage { settings.appLanguage }
 
     var body: some View {
+        let maxBodyHeight = Self.maxWindowHeight - Self.fixedHeaderHeight
+        let needsScroll = measuredBodyHeight > maxBodyHeight + 1
+
         VStack(spacing: 0) {
-            topTabBar
+            // Fixed immovable top bar (title aligned with traffic lights + compact tabs)
+            topHeaderChrome
             sectionDivider
 
-            ScrollView(.vertical, showsIndicators: true) {
+            // Content fills remaining window height; scrolls ONLY when exceeding maxWindowHeight
+            ScrollView(.vertical, showsIndicators: needsScroll) {
                 VStack(alignment: .leading, spacing: 0) {
                     switch selectedTab {
                     case .general:
@@ -111,10 +158,26 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.horizontal, 32)
-                .padding(.vertical, 24)
+                .padding(.top, 22)
+                .padding(.bottom, 26)
+                .frame(width: Self.windowWidth, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { newBodyHeight in
+                    measuredBodyHeight = newBodyHeight
+                    onContentHeightChanged(min(Self.fixedHeaderHeight + newBodyHeight, Self.maxWindowHeight))
+                }
+                .id(selectedTab)
+                .transition(.opacity)
             }
+            .scrollDisabled(!needsScroll)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(SettingsPalette.windowBackground)
         }
-        .frame(width: 560, height: 560)
+        .ignoresSafeArea(.container, edges: .top)
+        .frame(width: Self.windowWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(SettingsPalette.windowBackground)
         .onAppear {
             modelManager.refreshLocalStates()
@@ -123,53 +186,42 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Top Icon Tab Bar
+    // MARK: - Centered Titlebar + Compact Immovable Tab Strip
 
-    private var topTabBar: some View {
-        HStack(spacing: 14) {
-            ForEach(SettingsTab.allCases) { tab in
-                let isSelected = tab == selectedTab
-                Button {
-                    withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
-                        selectedTab = tab
-                    }
-                } label: {
-                    VStack(spacing: 5) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: 20, weight: .light))
-                            .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
-                            .frame(height: 22)
+    private var topHeaderChrome: some View {
+        VStack(spacing: 0) {
+            // Vertically centered directly inside the 28pt macOS traffic light titlebar strip
+            Text(L10n.text("设置", en: "Settings", language: lang))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SettingsPalette.inkPrimary.opacity(0.9))
+                .frame(maxWidth: .infinity)
+                .frame(height: 28)
 
-                        Text(tab.title(for: lang))
-                            .font(.system(size: 11.5, weight: isSelected ? .medium : .regular))
-                            .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
-                    }
-                    .frame(width: 78, height: 54)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(SettingsPalette.windowBackground)
-                                .shadow(color: .black.opacity(0.06), radius: 4, y: 1)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(SettingsPalette.divider, lineWidth: 0.75)
-                                )
+            HStack(spacing: 8) {
+                ForEach(SettingsTab.allCases) { tab in
+                    SettingsTabTile(
+                        title: tab.title(for: lang),
+                        systemImage: tab.systemImage,
+                        isSelected: tab == selectedTab
+                    ) {
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            selectedTab = tab
                         }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 10))
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.top, 2)
+            .padding(.bottom, 9)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 32)
-        .padding(.bottom, 12)
+        .frame(height: Self.fixedHeaderHeight - 1, alignment: .top)
+        .background(SettingsPalette.headerBackground)
     }
 
     private var sectionDivider: some View {
         Rectangle()
             .fill(SettingsPalette.divider)
-            .frame(height: 0.75)
+            .frame(height: 1)
     }
 
     // MARK: - General Tab
@@ -178,12 +230,12 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
                 Text(L10n.text("默认翻译引擎", en: "Default Engine", language: lang))
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(SettingsPalette.inkPrimary)
 
                 HStack(spacing: 14) {
-                    enginePreviewCard(engine: .localMLX, icon: "cpu")
-                    enginePreviewCard(engine: .google, icon: "globe")
+                    enginePreviewCard(engine: .localMLX)
+                    enginePreviewCard(engine: .google)
                 }
             }
 
@@ -232,7 +284,7 @@ struct SettingsView: View {
                 }
 
                 formRow(L10n.text("划词权限", en: "Accessibility", language: lang)) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             Circle()
                                 .fill(hasAccessibility ? Color.green : SettingsPalette.honeyGold)
@@ -275,7 +327,7 @@ struct SettingsView: View {
             sectionDivider
 
             formRow(L10n.text("内存释放", en: "Memory", language: lang)) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 14) {
                         HoneyRadioOption(
                             label: L10n.text("5 分钟", en: "5 min", language: lang),
@@ -411,10 +463,7 @@ struct SettingsView: View {
         }
     }
 
-    private func enginePreviewCard(
-        engine: TranslationEngine,
-        icon: String
-    ) -> some View {
+    private func enginePreviewCard(engine: TranslationEngine) -> some View {
         let isSelected = settings.defaultEngine == engine
         return Button {
             withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
@@ -422,31 +471,59 @@ struct SettingsView: View {
             }
         } label: {
             VStack(spacing: 8) {
+                // Miniature schematic UI card echoing native macOS visual pickers
                 ZStack {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(SettingsPalette.subtleSurface)
-                        .frame(height: 66)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(
-                                    isSelected ? SettingsPalette.honeyGold : SettingsPalette.divider,
-                                    lineWidth: isSelected ? 2 : 0.75
-                                )
-                        )
+                        .fill(SettingsPalette.cardCanvas)
+                        .frame(height: 76)
 
-                    VStack(spacing: 6) {
-                        Image(systemName: icon)
-                            .font(.system(size: 20, weight: .regular))
-                            .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
-                        Text(L10n.engineSubtitle(engine, lang: lang))
-                            .font(.system(size: 11))
-                            .foregroundStyle(SettingsPalette.inkSecondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: engine.systemImage)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(isSelected ? SettingsPalette.honeyGoldText : SettingsPalette.inkSecondary)
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(isSelected ? SettingsPalette.honeyGold.opacity(0.6) : SettingsPalette.controlOff)
+                                .frame(width: 44, height: 4)
+                            Spacer()
+                            Circle()
+                                .fill(isSelected ? SettingsPalette.honeyGold : SettingsPalette.controlOff)
+                                .frame(width: 5, height: 5)
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(SettingsPalette.inkPrimary.opacity(isSelected ? 0.26 : 0.14))
+                                .frame(width: 112, height: 4.5)
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(SettingsPalette.inkPrimary.opacity(isSelected ? 0.16 : 0.09))
+                                .frame(width: 78, height: 4.5)
+                        }
                     }
+                    .padding(10)
+                    .background(SettingsPalette.cardMiniSurface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .strokeBorder(SettingsPalette.divider, lineWidth: 0.5)
+                    )
+                    .padding(10)
                 }
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(
+                            isSelected ? SettingsPalette.honeyGold : SettingsPalette.divider,
+                            lineWidth: isSelected ? 1.75 : 0.75
+                        )
+                )
 
-                Text(L10n.engineName(engine, lang: lang))
-                    .font(.system(size: 12.5, weight: isSelected ? .medium : .regular))
-                    .foregroundStyle(SettingsPalette.inkPrimary)
+                VStack(spacing: 2) {
+                    Text(L10n.engineName(engine, lang: lang))
+                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(SettingsPalette.inkPrimary)
+                    Text(L10n.engineSubtitle(engine, lang: lang))
+                        .font(.system(size: 11))
+                        .foregroundStyle(SettingsPalette.inkSecondary)
+                }
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -457,7 +534,7 @@ struct SettingsView: View {
     // MARK: - Local Models Tab
 
     private var modelsContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             VStack(spacing: 14) {
                 formRow(L10n.text("运行状态", en: "Status", language: lang)) {
                     HStack(spacing: 8) {
@@ -510,9 +587,9 @@ struct SettingsView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 Text(L10n.text("可用本地模型", en: "Available Models", language: lang))
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(SettingsPalette.inkPrimary)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 6)
 
                 ForEach(settings.allModels) { model in
                     modelRow(model)
@@ -583,7 +660,7 @@ struct SettingsView: View {
                         .foregroundStyle(SettingsPalette.honeyGoldText)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1.5)
-                        .background(SettingsPalette.honeyGold.opacity(0.16), in: Capsule())
+                        .background(SettingsPalette.honeyGold.opacity(0.15), in: Capsule())
 
                     Text(L10n.modelSize(model, lang: lang))
                         .font(.system(size: 11, design: .monospaced))
@@ -668,7 +745,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 11)
         .contentShape(Rectangle())
         .onTapGesture {
             if downloadState.isDownloaded {
@@ -680,39 +757,37 @@ struct SettingsView: View {
     // MARK: - Hotkeys Tab
 
     private var hotkeysContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(spacing: 18) {
-                formRow(L10n.text("呼出翻译面板", en: "Toggle Pancake", language: lang)) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ShortcutRecorderButton(shortcut: $settings.togglePanelShortcut, language: lang) {
-                            onHotkeysChanged()
-                        }
-                        Text(L10n.text(
-                            "随时在任意桌面或全屏应用中快速呼出 / 隐藏 Pancake。",
-                            en: "Show or hide the Pancake panel from anywhere on your Mac.",
-                            language: lang
-                        ))
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(SettingsPalette.inkSecondary)
+        VStack(alignment: .leading, spacing: 18) {
+            formRow(L10n.text("呼出翻译面板", en: "Toggle Pancake", language: lang)) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ShortcutRecorderButton(shortcut: $settings.togglePanelShortcut, language: lang) {
+                        onHotkeysChanged()
                     }
+                    Text(L10n.text(
+                        "随时在任意桌面或全屏应用中快速呼出 / 隐藏 Pancake。",
+                        en: "Show or hide the Pancake panel from anywhere on your Mac.",
+                        language: lang
+                    ))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(SettingsPalette.inkSecondary)
                 }
+            }
 
-                sectionDivider
+            sectionDivider
 
-                formRow(L10n.text("全局划词翻译", en: "Translate Selection", language: lang)) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        ShortcutRecorderButton(shortcut: $settings.selectionTranslateShortcut, language: lang) {
-                            onHotkeysChanged()
-                        }
-                        Text(L10n.text(
-                            "在浏览器、PDF 或编辑器中选中文字后按下，自动取词并弹出翻译结果。",
-                            en: "Highlight text in any app and press this shortcut to translate it immediately.",
-                            language: lang
-                        ))
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(SettingsPalette.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            formRow(L10n.text("全局划词翻译", en: "Translate Selection", language: lang)) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ShortcutRecorderButton(shortcut: $settings.selectionTranslateShortcut, language: lang) {
+                        onHotkeysChanged()
                     }
+                    Text(L10n.text(
+                        "在浏览器、PDF 或编辑器中选中文字后按下，自动取词并弹出翻译结果。",
+                        en: "Highlight text in any app and press this shortcut to translate it immediately.",
+                        language: lang
+                    ))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(SettingsPalette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -758,7 +833,61 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - Shottr-Style Custom Controls
+// MARK: - Tactile Settings Controls
+
+private struct SettingsTabTile: View {
+    let title: String
+    let systemImage: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17, weight: .light))
+                    .foregroundStyle(
+                        isSelected
+                            ? SettingsPalette.honeyGoldText
+                            : (isHovering ? SettingsPalette.inkPrimary : SettingsPalette.inkSecondary)
+                    )
+                    .frame(height: 19)
+
+                Text(title)
+                    .font(.system(size: 11, weight: isSelected ? .medium : .regular))
+                    .foregroundStyle(
+                        isSelected
+                            ? SettingsPalette.honeyGoldText
+                            : (isHovering ? SettingsPalette.inkPrimary : SettingsPalette.inkSecondary)
+                    )
+            }
+            .frame(width: 68, height: 44)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(SettingsPalette.selectedTabFill)
+                        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(SettingsPalette.highlightRim, lineWidth: 0.75)
+                        )
+                } else if isHovering {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(SettingsPalette.hoverTabFill)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                isHovering = hovering
+            }
+        }
+    }
+}
 
 private struct HoneyCheckbox: View {
     let label: String

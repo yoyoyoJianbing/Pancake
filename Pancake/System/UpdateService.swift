@@ -142,17 +142,30 @@ final class UpdateService {
         }
     }
 
+    private static let latestReleasePage = URL(
+        string: "https://github.com/zenoncao/Pancake/releases/latest"
+    )!
+
     private static func fetchLatestRelease() async throws -> ReleaseInfo {
-        var request = URLRequest(url: latestReleaseAPI, timeoutInterval: 12)
+        // Try GitHub REST API first for rich asset list & notes; fall back to rate-limit-free redirect on 403
+        if let apiRelease = try? await fetchViaGitHubAPI() {
+            return apiRelease
+        }
+        return try await fetchViaReleaseRedirect()
+    }
+
+    private static func fetchViaGitHubAPI() async throws -> ReleaseInfo {
+        var request = URLRequest(url: latestReleaseAPI, timeoutInterval: 10)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Pancake-macOS", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(
                 domain: "PancakeUpdate",
-                code: http.statusCode,
-                userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"]
+                code: code,
+                userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"]
             )
         }
 
@@ -161,10 +174,7 @@ final class UpdateService {
             throw URLError(.badURL)
         }
 
-        let cleanVersion = dto.tagName
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "^[vV]", with: "", options: .regularExpression)
-
+        let cleanVersion = normalizeVersion(from: dto.tagName)
         let zipAsset = dto.assets.first { $0.name.lowercased().hasSuffix(".zip") }
         let zipURL = zipAsset.flatMap { URL(string: $0.browserDownloadURL) }
 
@@ -175,6 +185,54 @@ final class UpdateService {
             zipAssetURL: zipURL,
             notes: (dto.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         )
+    }
+
+    // Rate-limit-free fallback: follows github.com/.../releases/latest redirect to /releases/tag/vX.Y.Z.
+    private static func fetchViaReleaseRedirect() async throws -> ReleaseInfo {
+        var request = URLRequest(url: latestReleasePage, timeoutInterval: 12)
+        request.httpMethod = "HEAD"
+        request.setValue("Pancake-macOS", forHTTPHeaderField: "User-Agent")
+
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse,
+              (200...399).contains(http.statusCode),
+              let finalURL = http.url else {
+            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+            throw NSError(
+                domain: "PancakeUpdate",
+                code: code,
+                userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"]
+            )
+        }
+
+        let components = finalURL.pathComponents
+        guard let tagIndex = components.firstIndex(of: "tag"),
+              components.indices.contains(tagIndex + 1) else {
+            throw NSError(
+                domain: "PancakeUpdate",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Could not resolve latest release tag."]
+            )
+        }
+
+        let tagName = components[tagIndex + 1]
+        let cleanVersion = normalizeVersion(from: tagName)
+        let zipURL = URL(
+            string: "https://github.com/zenoncao/Pancake/releases/download/\(tagName)/Pancake-v\(cleanVersion)-arm64.zip"
+        )
+
+        return ReleaseInfo(
+            version: cleanVersion,
+            tagName: tagName,
+            releasePageURL: finalURL,
+            zipAssetURL: zipURL,
+            notes: ""
+        )
+    }
+
+    private static func normalizeVersion(from tag: String) -> String {
+        tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "^[vV]", with: "", options: .regularExpression)
     }
 
     private func downloadFile(

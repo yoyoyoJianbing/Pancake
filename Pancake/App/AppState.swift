@@ -17,6 +17,9 @@ final class AppState {
     let modelContainer: ModelContainer
 
     private var settingsWindow: NSWindow?
+    private var pendingSettingsHeightWork: DispatchWorkItem?
+    private var desiredSettingsHeight: CGFloat = 556
+    private var lastAppliedSettingsHeight: CGFloat = 556
 
     var isPanelPinned: Bool = false {
         didSet {
@@ -111,20 +114,80 @@ final class AppState {
             },
             onLanguageChanged: { [weak self] in
                 self?.applyLanguageChange()
+            },
+            onContentHeightChanged: { [weak self] newHeight in
+                self?.updateSettingsWindowHeight(newHeight)
             }
         )
-        let hostingController = NSHostingController(rootView: settingsView)
-        let window = NSWindow(contentViewController: hostingController)
-        window.title = L10n.text("设置", en: "Settings", language: settings.appLanguage)
-        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        let initialRect = NSRect(x: 0, y: 0, width: SettingsView.windowWidth, height: desiredSettingsHeight)
+        let containerView = TopPinnedContainerView(frame: initialRect)
+        containerView.autoresizingMask = [.width, .height]
+
+        let hostingView = NSHostingView(rootView: settingsView)
+        hostingView.sizingOptions = []
+        hostingView.safeAreaRegions = []
+        hostingView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(hostingView)
+        NSLayoutConstraint.activate([
+            hostingView.topAnchor.constraint(equalTo: containerView.topAnchor),
+            hostingView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+            hostingView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+            hostingView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor)
+        ])
+
+        let window = NSWindow(
+            contentRect: initialRect,
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        // Hide system left-aligned title so SettingsView renders a centered title aligned with traffic lights
+        window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.contentView = containerView
         window.center()
 
         self.settingsWindow = window
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    private func updateSettingsWindowHeight(_ rawHeight: CGFloat) {
+        let targetHeight = min(max(ceil(rawHeight), 200), SettingsView.maxWindowHeight)
+        desiredSettingsHeight = targetHeight
+
+        pendingSettingsHeightWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let window = self.settingsWindow else { return }
+            guard abs(self.lastAppliedSettingsHeight - targetHeight) > 0.5
+                    || abs(window.frame.height - targetHeight) > 0.5 else {
+                return
+            }
+            self.lastAppliedSettingsHeight = targetHeight
+
+            let current = window.frame
+            let lockedTopY = current.maxY
+            let nextFrame = NSRect(
+                x: current.origin.x,
+                y: lockedTopY - targetHeight,
+                width: SettingsView.windowWidth,
+                height: targetHeight
+            )
+            if window.isVisible {
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0.22
+                    context.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+                    context.allowsImplicitAnimation = true
+                    window.animator().setFrame(nextFrame, display: true)
+                }
+            } else {
+                window.setFrame(nextFrame, display: true)
+            }
+        }
+        pendingSettingsHeightWork = work
+        DispatchQueue.main.async(execute: work)
     }
 
     private func handleHotkey(_ action: HotkeyAction) {

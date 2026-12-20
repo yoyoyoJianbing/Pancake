@@ -1,13 +1,13 @@
 import SwiftUI
 
-// Editorial dictionary layout with strong typographic hierarchy and Warm Terracotta accent rail.
+// Airy editorial dictionary layout with generous breathing space and Warm Honey-Gold rail.
 struct DictionaryCardView: View {
     let entry: DictionaryEntry
     let language: AppLanguage
     let onSpeakWord: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             headerSection
             meaningsSection
             if !entry.examples.isEmpty {
@@ -18,17 +18,20 @@ struct DictionaryCardView: View {
     }
 
     private var headerSection: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(entry.word)
-                .font(.system(size: 19, weight: .semibold))
-                .tracking(-0.3)
+                .font(.system(size: 20, weight: .semibold))
+                .tracking(-0.35)
                 .foregroundStyle(PancakeTheme.inkPrimary)
                 .textSelection(.enabled)
 
             if let phonetic = entry.phonetic, !phonetic.isEmpty {
                 Text(phonetic)
-                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                    .font(.system(size: 11.5, weight: .regular, design: .monospaced))
                     .foregroundStyle(PancakeTheme.inkTertiary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(PancakeTheme.subtleFill, in: Capsule())
                     .textSelection(.enabled)
             }
 
@@ -44,7 +47,7 @@ struct DictionaryCardView: View {
     }
 
     private var meaningsSection: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(entry.meanings) { meaning in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(meaning.partOfSpeech)
@@ -54,7 +57,7 @@ struct DictionaryCardView: View {
 
                     Text(meaning.definitions.joined(separator: "；"))
                         .font(.system(size: 14.5, weight: .regular))
-                        .lineSpacing(3.5)
+                        .lineSpacing(4)
                         .foregroundStyle(PancakeTheme.inkPrimary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -64,18 +67,18 @@ struct DictionaryCardView: View {
     }
 
     private var examplesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(entry.examples) { example in
                 HStack(alignment: .top, spacing: 10) {
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(PancakeTheme.accent.opacity(0.55))
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(PancakeTheme.accent.opacity(0.6))
                         .frame(width: 2)
 
                     VStack(alignment: .leading, spacing: 3) {
                         if !example.english.isEmpty {
                             Text(example.english)
                                 .font(.system(size: 13, weight: .regular))
-                                .lineSpacing(2.5)
+                                .lineSpacing(3)
                                 .foregroundStyle(PancakeTheme.inkSecondary)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -91,6 +94,6 @@ struct DictionaryCardView: View {
                 }
             }
         }
-        .padding(.top, 4)
+        .padding(.top, 2)
     }
 }

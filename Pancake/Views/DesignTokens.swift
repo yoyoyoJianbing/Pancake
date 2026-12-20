@@ -1,27 +1,27 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Calibrated Zinc + Warm Terracotta Design Tokens
+// MARK: - Calibrated Zinc + Warm Honey-Gold Design Tokens
 
 enum PancakeTheme {
-    static let springSnappy = Animation.spring(response: 0.28, dampingFraction: 0.82)
+    static let springSnappy = Animation.spring(response: 0.28, dampingFraction: 0.84)
 
     static let inkPrimary = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.957, green: 0.957, blue: 0.961, alpha: 1.0) // #F4F4F5
+            ? NSColor(srgbRed: 0.960, green: 0.960, blue: 0.968, alpha: 1.0) // #F5F5F7
             : NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 1.0) // #18181B
     })
 
     static let inkSecondary = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.631, green: 0.631, blue: 0.667, alpha: 1.0) // #A1A1AA
+            ? NSColor(srgbRed: 0.655, green: 0.655, blue: 0.690, alpha: 1.0) // #A7A7B0
             : NSColor(srgbRed: 0.322, green: 0.322, blue: 0.357, alpha: 1.0) // #52525B
     })
 
     static let inkTertiary = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.443, green: 0.443, blue: 0.478, alpha: 1.0) // #71717A
-            : NSColor(srgbRed: 0.443, green: 0.443, blue: 0.478, alpha: 1.0) // #71717A
+            ? NSColor(srgbRed: 0.480, green: 0.480, blue: 0.515, alpha: 1.0) // #7A7A83
+            : NSColor(srgbRed: 0.455, green: 0.455, blue: 0.490, alpha: 1.0) // #74747D
     })
 
     static let accent = Color(nsColor: NSColor(name: nil) { appearance in
@@ -30,40 +30,59 @@ enum PancakeTheme {
             : NSColor(srgbRed: 0.788, green: 0.580, blue: 0.118, alpha: 1.0) // #C9941E
     })
 
-    static let surfaceTint = Color(nsColor: NSColor(name: nil) { appearance in
+    // Inset luminous tonal surface separating hero output from translucent input without harsh lines
+    static let readingSurface = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 0.72) // #18181B
-            : NSColor(srgbRed: 0.980, green: 0.980, blue: 0.984, alpha: 0.76) // #FAFAFB
+            ? NSColor(white: 1.0, alpha: 0.065)
+            : NSColor(white: 1.0, alpha: 0.68)
+    })
+
+    static let readingSurfaceRim = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1.0, alpha: 0.09)
+            : NSColor(white: 0.0, alpha: 0.05)
+    })
+
+    static let glassRimTop = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1.0, alpha: 0.17)
+            : NSColor(white: 1.0, alpha: 0.72)
+    })
+
+    static let glassRimBottom = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1.0, alpha: 0.04)
+            : NSColor(white: 0.0, alpha: 0.06)
     })
 
     static let hairline = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.957, green: 0.957, blue: 0.961, alpha: 0.10)
-            : NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 0.08)
+            ? NSColor(white: 1.0, alpha: 0.08)
+            : NSColor(white: 0.0, alpha: 0.06)
     })
 
     static let subtleFill = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.957, green: 0.957, blue: 0.961, alpha: 0.07)
-            : NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 0.05)
+            ? NSColor(white: 1.0, alpha: 0.07)
+            : NSColor(white: 0.0, alpha: 0.045)
     })
 
     static let hoverFill = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.957, green: 0.957, blue: 0.961, alpha: 0.11)
-            : NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 0.08)
+            ? NSColor(white: 1.0, alpha: 0.11)
+            : NSColor(white: 0.0, alpha: 0.075)
     })
 
     static let activeThumb = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.957, green: 0.957, blue: 0.961, alpha: 1.0) // #F4F4F5
-            : NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 1.0) // #18181B
+            : NSColor(srgbRed: 0.110, green: 0.110, blue: 0.122, alpha: 1.0) // #1C1C1F
     })
 
     static let activeThumbLabel = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.094, green: 0.094, blue: 0.106, alpha: 1.0)
-            : NSColor(srgbRed: 0.980, green: 0.980, blue: 0.984, alpha: 1.0)
+            : NSColor(srgbRed: 0.985, green: 0.985, blue: 0.990, alpha: 1.0)
     })
 }
 
@@ -72,28 +91,23 @@ enum PancakeTheme {
 struct VisualEffectBackground: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .popover
     var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+    var cornerRadius: CGFloat = 16
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = material
         view.blendingMode = blendingMode
         view.state = .active
+        view.wantsLayer = true
+        view.layer?.cornerRadius = cornerRadius
+        view.layer?.masksToBounds = true
         return view
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
         nsView.material = material
         nsView.blendingMode = blendingMode
-    }
-}
-
-// MARK: - Hairline Divider
-
-struct WhisperDivider: View {
-    var body: some View {
-        Rectangle()
-            .fill(PancakeTheme.hairline)
-            .frame(height: 0.5)
+        nsView.layer?.cornerRadius = cornerRadius
     }
 }
 
@@ -104,7 +118,8 @@ struct GhostIconButton: View {
     let helpText: String
     var isActive: Bool = false
     var activeColor: Color = PancakeTheme.accent
-    var size: CGFloat = 26
+    var size: CGFloat = 28
+    var iconSize: CGFloat = 12.5
     let action: () -> Void
 
     @State private var isHovering = false
@@ -112,11 +127,11 @@ struct GhostIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.system(size: iconSize, weight: .medium))
                 .foregroundStyle(isActive ? activeColor : (isHovering ? PancakeTheme.inkPrimary : PancakeTheme.inkTertiary))
                 .frame(width: size, height: size)
                 .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(isHovering ? PancakeTheme.hoverFill : .clear)
                 )
                 .contentShape(Rectangle())
@@ -134,12 +149,12 @@ struct GhostIconButton: View {
 struct TactileButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1.0)
             .animation(PancakeTheme.springSnappy, value: configuration.isPressed)
     }
 }
 
-// MARK: - Spring Monochrome Engine Switcher
+// MARK: - Monochrome Icon Engine Switcher
 
 struct EngineSegmentedSwitch: View {
     let selection: TranslationEngine
@@ -167,31 +182,8 @@ struct EngineSegmentedSwitch: View {
                 .help(L10n.engineName(engine, lang: language))
             }
         }
-        .padding(2)
+        .padding(2.5)
         .background(PancakeTheme.subtleFill, in: Capsule(style: .continuous))
-        .overlay(
-            Capsule(style: .continuous)
-                .strokeBorder(PancakeTheme.hairline, lineWidth: 0.5)
-        )
-    }
-}
-
-// MARK: - Physical Keycap Badge
-
-struct KeycapBadge: View {
-    let label: String
-
-    var body: some View {
-        Text(label)
-            .font(.system(size: 11, weight: .medium, design: .monospaced))
-            .foregroundStyle(PancakeTheme.inkSecondary)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2.5)
-            .background(PancakeTheme.subtleFill, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .strokeBorder(PancakeTheme.hairline, lineWidth: 0.75)
-            )
     }
 }
 
@@ -202,15 +194,14 @@ struct ShimmerSkeletonLoader: View {
     @State private var phase: CGFloat = -0.6
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 8) {
-                shimmerBar(widthFraction: 0.92)
-                shimmerBar(widthFraction: 0.74)
-                shimmerBar(widthFraction: 0.48)
+        VStack(alignment: .leading, spacing: 11) {
+            VStack(alignment: .leading, spacing: 9) {
+                shimmerBar(widthFraction: 0.88)
+                shimmerBar(widthFraction: 0.64)
             }
 
             Text(statusLabel)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(PancakeTheme.inkTertiary)
                 .padding(.top, 2)
         }
@@ -223,20 +214,20 @@ struct ShimmerSkeletonLoader: View {
 
     private func shimmerBar(widthFraction: CGFloat) -> some View {
         GeometryReader { geo in
-            let barWidth = max(40, geo.size.width * widthFraction)
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
+            let barWidth = max(44, geo.size.width * widthFraction)
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
                 .fill(PancakeTheme.subtleFill)
                 .frame(width: barWidth, height: 11)
                 .overlay(alignment: .leading) {
                     LinearGradient(
-                        colors: [.clear, PancakeTheme.inkPrimary.opacity(0.08), .clear],
+                        colors: [.clear, PancakeTheme.inkPrimary.opacity(0.09), .clear],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                     .frame(width: barWidth * 0.45, height: 11)
                     .offset(x: barWidth * phase)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
         .frame(height: 11)
     }

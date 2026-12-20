@@ -1,65 +1,42 @@
 # Design System: Pancake (macOS Menu Bar Translator)
 
 ## 1. Visual Theme & Atmosphere
-A tactile, Swiss-precision macOS utility with a calm editorial atmosphere. Instead of noisy boxes-inside-boxes or loud neon controls, Pancake behaves like a native extension of macOS: a single translucent neutral architectural surface anchored precisely beneath the menu bar icon, structured exclusively by 1px whisper hairlines, crisp typographic hierarchy, and fluid spring physics.
+A serene, studio-grade macOS utility guided by Dieter Rams restraint and native Apple glass craft. Rather than slicing the interface with edge-to-edge horizontal rules, Pancake structures information through **calibrated negative space**, **subtle tonal elevation**, and **pure GPU spring choreography**.
 
-- **Density:** Daily App Balanced (5/10) — compact and adaptive vertically, expanding downward only as content demands, eliminating dead empty space.
-- **Variance:** Refined Asymmetric Utility (5/10) — left-aligned functional controls, clear visual weight separation between source input (quiet secondary) and translated output (unmistakable primary hero).
-- **Motion:** Fluid Spring Physics (6/10) — weighted tactile transitions (`response: 0.28, dampingFraction: 0.82`) for engine switching, content reveals, and state morphs; skeletal shimmer loaders in place of generic spinners.
+- **Density:** Calm & Airy (4/10) — generous 16–20pt internal gutters and purposeful vertical breathing room; zero cramped bars.
+- **Hierarchy:** Figure-Ground Tonal Separation — quiet translucent glass for header and source input; a softly luminous, inset tonal reading card for the translated hero output.
+- **Motion:** 120Hz GPU Spring Physics (`response: 0.28, dampingFraction: 0.88`) running inside a fixed transparent canvas — zero window-buffer jitter, immovable header.
 
 ## 2. Color Palette & Roles
-Strict Zinc neutral scale with **one** restrained warm accent (saturation < 70%). Pure `#000000` is strictly banned.
+Strict Zinc neutral scale paired with **one** warm honey-gold accent (Pancake's signature hue, saturation < 75%). Pure `#000000` is strictly banned.
 
 ### Light Mode
-- **Translucent Canvas** (`#F9FAFB` over `.hudWindow` / `.popover` vibrancy) — Primary unified panel surface
-- **Elevated Micro-Surface** (`#FFFFFF` at 72% opacity) — Active segmented thumb, keycaps, hover pills
-- **Charcoal Ink** (`#18181B`) — Primary translation hero text, headwords, active icons
-- **Muted Slate** (`#52525B`) — Source input text, secondary labels
-- **Quiet Steel** (`#71717A`) — Metadata, phonetics, timestamps, placeholders
-- **Whisper Hairline** (`rgba(24, 24, 27, 0.08)`) — 0.5pt–1pt structural horizontal dividers and outer rim
-- **Warm Terracotta** (`#C85A32`) — Single calibrated accent (parts-of-speech tags, active pin indicator, example quote rail, primary download action)
+- **Glass Shell** (Native `.popover` behind-window vibrancy) — Outer architectural canvas
+- **Elevated Reading Surface** (`#FFFFFF` at 68% opacity) — Inset hero translation card & active controls
+- **Specular Glass Rim** (`#FFFFFF` 65% → 15% top-down gradient, `0.5pt`) — Subtle native edge catch-light
+- **Charcoal Ink** (`#18181B`) — Hero translation text, headwords
+- **Muted Slate** (`#52525B`) — Source input text, quiet secondary copy
+- **Quiet Steel** (`#71717A`) — Placeholders, IPA phonetics, subtle icons
+- **Warm Honey Gold** (`#C9941E` text / `#E8B438` fills) — Single calibrated accent for active toggles, dictionary POS tags, quote rails, and saved stars
 
 ### Dark Mode
-- **Obsidian Glass** (`#18181B` over dark vibrancy) — Primary unified panel surface
-- **Raised Zinc** (`#27272A` at 82% opacity) — Active thumb, keycaps, hover pills
-- **Off-White Ink** (`#F4F4F5`) — Primary translation hero text, headwords
-- **Silver Slate** (`#A1A1AA`) — Source input text, secondary labels
-- **Dim Pewter** (`#71717A`) — Metadata, phonetics, placeholders
-- **Whisper Dark Hairline** (`rgba(244, 244, 245, 0.10)`) — Structural dividers and outer rim
-- **Soft Terracotta** (`#E07850`) — Single calibrated accent adapted for dark contrast
+- **Obsidian Glass Shell** (Native `.popover` dark vibrancy) — Outer architectural canvas
+- **Luminous Tonal Surface** (`#FFFFFF` at 6.5% opacity) — Inset hero translation card creating calm figure-ground contrast without harsh dividers
+- **Specular Glass Rim** (`#FFFFFF` 16% → 4% top-down gradient, `0.5pt`) — Crisp Apple-grade glass bevel
+- **Off-White Ink** (`#F4F4F5`) — Hero translation text, headwords
+- **Silver Slate** (`#A1A1AA`) — Source input text
+- **Dim Pewter** (`#71717A`) — Placeholders, IPA phonetics, subtle icons
+- **Soft Honey Gold** (`#F0C24B`) — Single calibrated dark-mode accent
 
 ## 3. Typography Rules
-- **Headword / Display:** Native SF Pro Display (Semibold, 19pt, tight tracking `-0.3pt`) — weight-driven authority without oversized banners.
-- **Hero Translation Body:** Native SF Pro Text / PingFang SC (Regular/Medium, 15.5pt, `5pt` line spacing) — calm readability with relaxed leading.
-- **Source Input Text:** Native SF Pro Text / PingFang SC (Regular, 14pt, Muted Slate `#52525B`) — intentionally quieter than the translated result so the eye immediately locks onto the output.
-- **Metadata / Phonetics / POS / Shortcuts:** SF Mono (Medium, 11–12pt) — crisp alignment for IPA phonetics, part-of-speech tags (`n.`, `v.`, `adj.`), model sizes, download percentages, and keycaps.
-- **Banned:** `Inter`, generic serif fonts (`Times New Roman`, `Georgia`, `Garamond`), pure `#000000`, oversized gradient text.
+- **Hero Translation:** Native SF Pro Text / PingFang SC (`16.5pt`, Regular, `5.5pt` line spacing) — unmistakable visual priority.
+- **Dictionary Headword:** SF Pro Display (`20pt`, Semibold, `-0.35pt` tracking).
+- **Source Input:** SF Pro Text / PingFang SC (`14.5pt`, Regular, `4pt` line spacing, Muted Slate) — deliberately calmer than the translation.
+- **Phonetics / POS / Metadata:** SF Mono (`11–11.5pt`, Medium).
+- **Banned:** `Inter`, generic serifs, pure `#000000`, neon glows, emojis in chrome.
 
-## 4. Component Stylings
-- **Unified Panel Shell:** Borderless floating `NSPanel` (width `400pt`, adaptive height `200pt–480pt`), corner radius `14pt` continuous, crisp `0.5pt` hairline border, soft diffused system shadow. Anchored exactly `6pt` below the macOS menu bar and horizontally centered beneath the Pancake status bar icon; top edge stays locked while height adapts downward.
-- **Engine Switcher:** Custom sliding pill track (`height: 26pt`) with monochrome high-contrast thumb (`#18181B` light / `#F4F4F5` dark) and spring-animated `matchedGeometryEffect` indicator. Zero oversaturated yellow or purple fills.
-- **Surface Separation:** No nested rounded white cards inside gray shells. Zones (Header, Input, Output, Footer) sit directly on the unified canvas separated by `0.5pt` Whisper Hairlines.
-- **Buttons:** Flat ghost icon buttons (`26x26pt`) with subtle hover fill (`6%` ink opacity) and tactile `0.96` active press scale. Maximum one primary accent CTA in Settings; zero outer neon glows.
-- **Dictionary Card:** Left-aligned editorial hierarchy — Headword + mono IPA + inline speaker button -> aligned mono POS tags + definitions -> bilingual examples accented by a `2pt` vertical Warm Terracotta rail instead of a boxed container.
-- **Loading States:** Animated 3-line skeletal shimmer bars matching output text proportions, paired with a quiet monospace status line. Generic circular spinners are banned in the output area.
-- **Empty States:** Calm editorial composition with physical macOS keycap badges (`⌥ Space`, `⌥ D`) showing how to invoke Pancake immediately.
-
-## 5. Layout Principles
-- Single unified vertical column (`400pt` width) with `16pt` horizontal gutters and balanced vertical rhythm (`10–14pt` section padding).
-- Adaptive height driven by content: compact when idle or translating a single line, smoothly expanding downward for dictionary entries, long paragraphs, or History/Vocab browsing.
-- Clean spatial separation with zero overlapping floating widgets over text.
-
-## 6. Motion & Interaction
-- **Spring Physics:** `Animation.spring(response: 0.28, dampingFraction: 0.82)` for engine switcher, tab transitions, and button press feedback.
-- **Perpetual Micro-Interactions:** Subtle linear shimmer sweep across skeleton loader bars; smooth streaming text reveal; brief green checkmark morph on Copy.
-- **Performance:** Animate exclusively via SwiftUI transforms and opacity; never animate window origin jitter.
-
-## 7. Anti-Patterns (Banned)
-- No emojis in UI chrome
-- No pure black (`#000000`)
-- No oversaturated yellow/purple/neon buttons or outer glows
-- No nested double-box white cards surrounded by gray padding
-- No static oversized empty whitespace boxes
-- No generic circular loading spinners in primary content areas
-- No redundant brand headers or duplicate action buttons
-- No fabricated metrics or filler copy
+## 4. Spatial & Component Architecture
+- **No Horizontal Divider Bars in Translator Panel:** Separation comes strictly from negative space (`8–14pt` air) and the `10pt`-inset rounded (`12pt`) tonal reading surface.
+- **Integrated Action Row:** Copy, Speak, and Save icon buttons rest quietly inside the bottom padding of the reading card — no fenced-off 4th footer strip.
+- **Floating Library Rows:** History & Saved items use spaced rounded rows (`cornerRadius: 10`, `4pt` gap) with soft hover washes — zero table dividers.
+- **Skeletal Shimmer Loaders:** Animated 3-bar soft shimmer inside the reading card — zero generic circular spinners.
