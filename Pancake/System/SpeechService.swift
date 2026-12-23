@@ -5,6 +5,8 @@ enum SpeechTarget: Equatable, Sendable {
     case source
     case translation
     case dictionaryWord
+    case wordAccent(SpeechAccent)
+    case example(String)
 }
 
 enum SpeechPlaybackState: Equatable, Sendable {
@@ -52,7 +54,12 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
         synthesizer.delegate = self
     }
 
-    func speak(_ text: String, language: TranslationLanguage, target: SpeechTarget = .source) {
+    func speak(
+        _ text: String,
+        language: TranslationLanguage,
+        target: SpeechTarget = .source,
+        accentOverride: SpeechAccent? = nil
+    ) {
         // Clicking the currently loading or playing button acts as an immediate stop toggle.
         if state.activeTarget == target {
             stop()
@@ -79,7 +86,7 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
         let request = SpeechRequest(
             text: trimmed,
             isChinese: isChinese,
-            accent: settings.speechAccent
+            accent: accentOverride ?? settings.speechAccent
         )
 
         // Instant zero-latency playback when previously fetched audio is cached in memory.

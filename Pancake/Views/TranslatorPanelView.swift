@@ -304,20 +304,22 @@ struct TranslatorPanelView: View {
     // MARK: - Luminous Inset Hero Output Card
 
     private func elevatedOutputCard(for output: TranslationOutput) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let showsBottomActionStrip = hasCopyableOutput(output) && output.dictionary == nil
+
+        return VStack(alignment: .leading, spacing: 0) {
             ScrollView(.vertical, showsIndicators: true) {
                 VStack(alignment: .leading, spacing: 10) {
                     outputContent(for: output)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
-                .padding(.bottom, hasCopyableOutput(output) ? 10 : 16)
+                .padding(.bottom, showsBottomActionStrip ? 10 : 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 245)
+            .frame(maxHeight: output.dictionary != nil ? 332 : 245)
             .fixedSize(horizontal: false, vertical: true)
 
-            if hasCopyableOutput(output) {
+            if showsBottomActionStrip {
                 integratedActionStrip(for: output)
             }
         }
@@ -354,18 +356,53 @@ struct TranslatorPanelView: View {
             DictionaryCardView(
                 entry: dictionary,
                 language: lang,
+                isSavedInVocab: coordinator.isCurrentEntrySavedInVocab,
                 speakPhase: coordinator.speakButtonPhase(for: .dictionaryWord),
-                onSpeakWord: coordinator.speakDictionaryWord
+                phaseForAccent: { accent in
+                    coordinator.speakButtonPhase(for: .wordAccent(accent))
+                },
+                phaseForExample: { sentence in
+                    coordinator.speakButtonPhase(for: .example(sentence))
+                },
+                onSpeakWord: coordinator.speakDictionaryWord,
+                onSpeakAccent: { accent in
+                    coordinator.speakWordAccent(dictionary.word, accent: accent)
+                },
+                onSpeakExample: { sentence in
+                    coordinator.speakExample(sentence)
+                },
+                onCopyText: { text in
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                },
+                onToggleVocab: coordinator.toggleVocabBookmark
             )
             .transition(.opacity)
         } else {
-            Text(output.translatedText)
-                .font(.system(size: 16.5, weight: .regular))
-                .lineSpacing(5.5)
-                .foregroundStyle(PancakeTheme.inkPrimary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(output.translatedText)
+                    .font(.system(size: 16.5, weight: .regular))
+                    .lineSpacing(5.5)
+                    .foregroundStyle(PancakeTheme.inkPrimary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let phonetics = output.wordPhonetics, phonetics.hasAny {
+                    DualPhoneticRow(
+                        usPhonetic: phonetics.usPhonetic,
+                        ukPhonetic: phonetics.ukPhonetic,
+                        language: lang,
+                        phaseForAccent: { accent in
+                            coordinator.speakButtonPhase(for: .wordAccent(accent))
+                        },
+                        onSpeakAccent: { accent in
+                            coordinator.speakWordAccent(phonetics.word, accent: accent)
+                        }
+                    )
+                    .transition(.opacity)
+                }
+            }
         }
     }
 

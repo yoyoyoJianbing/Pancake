@@ -22,6 +22,16 @@ enum InputClassifier {
         return words.count <= 3 && trimmed.count <= 36 ? .word : .sentence
     }
 
+    // Detects concise Chinese words/idioms (1-4 CJK characters, no punctuation) suitable for rich ZH -> EN cards.
+    static func isShortChineseWord(_ rawText: String) -> Bool {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 4 else { return false }
+        return trimmed.unicodeScalars.allSatisfy { scalar in
+            (0x4E00...0x9FFF).contains(scalar.value)
+                || (0x3400...0x4DBF).contains(scalar.value)
+        }
+    }
+
     static func resolveDirection(
         for rawText: String,
         override: LanguageDirection? = nil

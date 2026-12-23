@@ -11,9 +11,11 @@ final class TranslationCoordinator {
     let speechService: SpeechService
 
     private let providers: [TranslationEngine: any TranslationProvider]
+    private let dictionaryService = DictionaryLookupService()
     private var modelContext: ModelContext?
     private var activeTask: Task<Void, Never>?
     private var autoTranslateTask: Task<Void, Never>?
+    private var phoneticEnrichTask: Task<Void, Never>?
     private var lastSubmittedSignature: TranslationSignature?
 
     private struct TranslationSignature: Equatable {
@@ -140,6 +142,7 @@ final class TranslationCoordinator {
     func translateCurrentInput() {
         autoTranslateTask?.cancel()
         activeTask?.cancel()
+        phoneticEnrichTask?.cancel()
 
         let trimmed = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -154,11 +157,12 @@ final class TranslationCoordinator {
         let direction = InputClassifier.resolveDirection(for: trimmed, override: manualDirection)
         let engine = activeEngine
         let style = settings.translationStyle
-        lastSubmittedSignature = TranslationSignature(
+        let signature = TranslationSignature(
             text: trimmed,
             engine: engine,
             direction: direction
         )
+        lastSubmittedSignature = signature
         let request = TranslationRequest(
             text: trimmed,
             mode: mode,
@@ -175,6 +179,7 @@ final class TranslationCoordinator {
             direction: direction,
             translatedText: "",
             dictionary: nil,
+            wordPhonetics: nil,
             isStreaming: true,
             errorMessage: nil
         )
@@ -183,6 +188,43 @@ final class TranslationCoordinator {
         activeTask = Task { [weak self] in
             guard let self else { return }
             do {
+                // Fast authoritative dictionary path for English words and short Chinese words (avoids waking local GPU).
+                let authoritativeEntry: DictionaryEntry?
+                if mode == .word, direction.source == .english, direction.target == .chinese {
+                    authoritativeEntry = await self.dictionaryService.lookupWord(trimmed)
+                } else if direction.source == .chinese,
+                          direction.target == .english,
+                          InputClassifier.isShortChineseWord(trimmed) {
+                    authoritativeEntry = await self.dictionaryService.lookupChineseWord(trimmed)
+                } else {
+                    authoritativeEntry = nil
+                }
+
+                if let authoritative = authoritativeEntry {
+                    try Task.checkCancellation()
+                    self.output = TranslationOutput(
+                        engine: engine,
+                        mode: .word,
+                        direction: direction,
+                        translatedText: authoritative.summary,
+                        dictionary: authoritative,
+                        wordPhonetics: nil,
+                        isStreaming: false,
+                        errorMessage: nil
+                    )
+                    self.isTranslating = false
+                    self.saveHistoryRecord(
+                        sourceText: trimmed,
+                        translatedText: authoritative.summary,
+                        mode: .word,
+                        engine: engine,
+                        direction: direction,
+                        dictionary: authoritative
+                    )
+                    return
+                }
+                try Task.checkCancellation()
+
                 for try await event in provider.translate(request) {
                     try Task.checkCancellation()
                     switch event {
@@ -195,6 +237,7 @@ final class TranslationCoordinator {
                             direction: direction,
                             translatedText: finalText,
                             dictionary: dictionary,
+                            wordPhonetics: nil,
                             isStreaming: false,
                             errorMessage: nil
                         )
@@ -207,6 +250,12 @@ final class TranslationCoordinator {
                             direction: direction,
                             dictionary: dictionary
                         )
+                        if dictionary == nil, direction.target == .english {
+                            self.scheduleShortEnglishPhoneticEnrichment(
+                                for: finalText,
+                                signature: signature
+                            )
+                        }
                     }
                 }
                 self.isTranslating = false
@@ -229,6 +278,7 @@ final class TranslationCoordinator {
                     direction: direction,
                     translatedText: "",
                     dictionary: nil,
+                    wordPhonetics: nil,
                     isStreaming: false,
                     errorMessage: message
                 )
@@ -239,6 +289,7 @@ final class TranslationCoordinator {
     func clearInput() {
         autoTranslateTask?.cancel()
         activeTask?.cancel()
+        phoneticEnrichTask?.cancel()
         speechService.stop()
         inputText = ""
         manualDirection = nil
@@ -257,6 +308,19 @@ final class TranslationCoordinator {
         speechService.speak(word, language: .english, target: .dictionaryWord)
     }
 
+    func speakWordAccent(_ word: String, accent: SpeechAccent) {
+        speechService.speak(
+            word,
+            language: .english,
+            target: .wordAccent(accent),
+            accentOverride: accent
+        )
+    }
+
+    func speakExample(_ sentence: String) {
+        speechService.speak(sentence, language: .english, target: .example(sentence))
+    }
+
     func speakTranslation() {
         guard let text = output?.copyableText, !text.isEmpty else { return }
         speechService.speak(text, language: resolvedDirection.target, target: .translation)
@@ -270,6 +334,23 @@ final class TranslationCoordinator {
             .playing
         default:
             .idle
+        }
+    }
+
+    private func scheduleShortEnglishPhoneticEnrichment(
+        for translatedText: String,
+        signature: TranslationSignature
+    ) {
+        phoneticEnrichTask?.cancel()
+        phoneticEnrichTask = Task { [weak self] in
+            guard let self else { return }
+            guard let phonetics = await self.dictionaryService.lookupPhonetics(for: translatedText),
+                  !Task.isCancelled,
+                  self.lastSubmittedSignature == signature,
+                  self.output?.translatedText == translatedText else {
+                return
+            }
+            self.output?.wordPhonetics = phonetics
         }
     }
 
@@ -292,7 +373,10 @@ final class TranslationCoordinator {
         } else {
             let entry = VocabEntry(
                 word: trimmed,
-                phonetic: output.dictionary?.phonetic ?? "",
+                phonetic: output.dictionary?.preferredPhonetic
+                    ?? output.wordPhonetics?.usPhonetic
+                    ?? output.wordPhonetics?.ukPhonetic
+                    ?? "",
                 meaningSummary: output.copyableText,
                 exampleSentence: output.dictionary?.primaryExampleText ?? ""
             )
@@ -305,25 +389,35 @@ final class TranslationCoordinator {
     func loadRecordIntoPanel(_ record: TranslationRecord) {
         autoTranslateTask?.cancel()
         activeTask?.cancel()
+        phoneticEnrichTask?.cancel()
         inputText = record.sourceText
         manualDirection = record.direction
         activeEngine = record.engine
-        lastSubmittedSignature = TranslationSignature(
+        let signature = TranslationSignature(
             text: record.sourceText.trimmingCharacters(in: .whitespacesAndNewlines),
             engine: record.engine,
             direction: record.direction
         )
+        lastSubmittedSignature = signature
+        let decodedDict = record.decodedDictionary
         output = TranslationOutput(
             engine: record.engine,
             mode: record.mode,
             direction: record.direction,
             translatedText: record.translatedText,
-            dictionary: record.decodedDictionary,
+            dictionary: decodedDict,
+            wordPhonetics: nil,
             isStreaming: false,
             errorMessage: nil
         )
         isTranslating = false
         refreshVocabBookmarkState(for: record.sourceText)
+        if decodedDict == nil, record.direction.target == .english {
+            scheduleShortEnglishPhoneticEnrichment(
+                for: record.translatedText,
+                signature: signature
+            )
+        }
     }
 
     private func refreshVocabBookmarkState(for text: String) {

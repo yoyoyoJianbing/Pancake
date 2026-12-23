@@ -146,12 +146,99 @@ struct DictionaryExample: Identifiable, Codable, Equatable, Sendable {
     let chinese: String
 }
 
+struct WordForm: Identifiable, Codable, Equatable, Sendable {
+    var id: String { "\(label)-\(value)" }
+    let label: String
+    let value: String
+}
+
+struct DictionaryPhrase: Identifiable, Codable, Equatable, Sendable {
+    var id: String { "\(phrase)-\(meaning)" }
+    let phrase: String
+    let meaning: String
+}
+
+struct EnglishEquivalent: Identifiable, Codable, Equatable, Sendable {
+    var id: String { "\(partOfSpeech)-\(text)" }
+    let partOfSpeech: String
+    let text: String
+    let explanation: String
+}
+
+struct WordPhonetics: Equatable, Sendable {
+    let word: String
+    let usPhonetic: String?
+    let ukPhonetic: String?
+
+    var hasAny: Bool {
+        !(usPhonetic ?? "").isEmpty || !(ukPhonetic ?? "").isEmpty
+    }
+}
+
 struct DictionaryEntry: Codable, Equatable, Sendable {
     let word: String
     let phonetic: String?
+    let usPhonetic: String?
+    let ukPhonetic: String?
+    let wordForms: [WordForm]
+    let examTags: [String]
     let meanings: [DictionaryMeaning]
+    let phrases: [DictionaryPhrase]
+    let englishEquivalents: [EnglishEquivalent]
     let examples: [DictionaryExample]
     let summary: String
+
+    init(
+        word: String,
+        phonetic: String?,
+        usPhonetic: String? = nil,
+        ukPhonetic: String? = nil,
+        wordForms: [WordForm] = [],
+        examTags: [String] = [],
+        meanings: [DictionaryMeaning],
+        phrases: [DictionaryPhrase] = [],
+        englishEquivalents: [EnglishEquivalent] = [],
+        examples: [DictionaryExample],
+        summary: String
+    ) {
+        self.word = word
+        self.phonetic = phonetic
+        self.usPhonetic = usPhonetic
+        self.ukPhonetic = ukPhonetic
+        self.wordForms = wordForms
+        self.examTags = examTags
+        self.meanings = meanings
+        self.phrases = phrases
+        self.englishEquivalents = englishEquivalents
+        self.examples = examples
+        self.summary = summary
+    }
+
+    // Backward-compatible decoding for historical SwiftData records.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.word = try container.decode(String.self, forKey: .word)
+        self.phonetic = try container.decodeIfPresent(String.self, forKey: .phonetic)
+        self.usPhonetic = try container.decodeIfPresent(String.self, forKey: .usPhonetic)
+        self.ukPhonetic = try container.decodeIfPresent(String.self, forKey: .ukPhonetic)
+        self.wordForms = try container.decodeIfPresent([WordForm].self, forKey: .wordForms) ?? []
+        self.examTags = try container.decodeIfPresent([String].self, forKey: .examTags) ?? []
+        self.meanings = try container.decode([DictionaryMeaning].self, forKey: .meanings)
+        self.phrases = try container.decodeIfPresent([DictionaryPhrase].self, forKey: .phrases) ?? []
+        self.englishEquivalents = try container.decodeIfPresent([EnglishEquivalent].self, forKey: .englishEquivalents) ?? []
+        self.examples = try container.decode([DictionaryExample].self, forKey: .examples)
+        self.summary = try container.decode(String.self, forKey: .summary)
+    }
+
+    var preferredPhonetic: String {
+        if let us = usPhonetic, !us.isEmpty { return us }
+        if let uk = ukPhonetic, !uk.isEmpty { return uk }
+        return phonetic ?? ""
+    }
+
+    var hasDualPhonetics: Bool {
+        !(usPhonetic ?? "").isEmpty || !(ukPhonetic ?? "").isEmpty
+    }
 
     var primaryExampleText: String {
         guard let first = examples.first else { return "" }
@@ -175,6 +262,7 @@ struct TranslationOutput: Equatable, Sendable {
     var direction: LanguageDirection
     var translatedText: String
     var dictionary: DictionaryEntry?
+    var wordPhonetics: WordPhonetics? = nil
     var isStreaming: Bool
     var errorMessage: String?
 
